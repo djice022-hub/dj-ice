@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://djice022-hub.github.io/dj-ice/logo.webp">
   <meta property="og:locale" content="fr_FR">
   <link rel="icon" type="image/webp" href="logo.webp">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=gestion1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -22,8 +22,8 @@
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script defer src="firebase-config.js"></script>
-  <script defer src="site-settings.js?v=zone1"></script>
-  <script defer src="djice-public.js?v=zone1"></script>
+  <script defer src="site-settings.js?v=gestion1"></script>
+  <script defer src="djice-public.js?v=gestion1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -58,12 +58,13 @@
 
   <section id="prestations" class="section shell">
     <div class="section-heading"><div><p class="eyebrow">Les formules</p><h2>Une soirée à votre image.</h2></div><p>Choisissez la durée de votre événement. Sonorisation, éclairage, photobooth et animation musicale sont inclus.</p></div>
-    <div class="pricing-grid">
-      <article class="price-card"><h3 id="name1">Formule 1 jour</h3><div class="price" id="price1">400 €</div><ul id="details1"><li>Prestation complète sur 1 jour</li><li>Sonorisation, éclairage & photobooth</li><li>Animation musicale sur mesure</li><li>Soirée dansante jusqu’à la fin</li><li>Playlists personnalisées</li></ul><a href="#contact" data-plan="1" class="button button-outline">Demander cette formule</a></article>
-      <article class="price-card featured"><h3 id="name2">Formule 2 jours</h3><div class="price" id="price2">800 €</div><ul id="details2"><li>Prestation complète sur 2 jours</li><li>Sonorisation, éclairage & photobooth</li><li>Animation musicale sur mesure</li><li>Soirée dansante jusqu’à la fin</li><li>Playlists personnalisées</li></ul><a href="#contact" data-plan="2" class="button button-gold">Demander cette formule</a></article>
+    <div class="pricing-grid" id="pricing-grid">
+      <article class="price-card" id="base-plan-1"><h3 id="name1">Formule 1 jour</h3><div class="price" id="price1">400 €</div><ul id="details1"><li>Prestation complète sur 1 jour</li><li>Sonorisation, éclairage & photobooth</li><li>Animation musicale sur mesure</li><li>Soirée dansante jusqu’à la fin</li><li>Playlists personnalisées</li></ul><a href="#contact" data-plan="1" class="button button-outline">Demander cette formule</a></article>
+      <article class="price-card featured" id="base-plan-2"><h3 id="name2">Formule 2 jours</h3><div class="price" id="price2">800 €</div><ul id="details2"><li>Prestation complète sur 2 jours</li><li>Sonorisation, éclairage & photobooth</li><li>Animation musicale sur mesure</li><li>Soirée dansante jusqu’à la fin</li><li>Playlists personnalisées</li></ul><a href="#contact" data-plan="2" class="button button-gold">Demander cette formule</a></article>
     </div>
   </section>
 
+  <section id="about-section" class="section shell" hidden><div class="section-heading"><div><p class="eyebrow">Présentation</p><h2>À propos de DJ ICE.</h2></div></div><p id="about-text" class="plain-text"></p></section>
   <section class="section section-tint" id="materiel"><div class="shell">
     <div class="section-heading"><div><p class="eyebrow">L'expérience DJ ICE</p><h2>Son, lumière & souvenirs.</h2></div><p>Une prestation pensée pour accompagner votre événement, de l'installation jusqu'à la dernière danse.</p></div>
     <div class="three-grid">
@@ -75,7 +76,7 @@
 
   <section id="galerie" class="section shell">
     <div class="section-heading"><div><p class="eyebrow">En images</p><h2>Dans l'univers DJ ICE.</h2></div><p>Retrouvez les photos et vidéos de nos prestations.</p></div>
-    <div id="djice-gallery-grid" class="gallery-grid"></div><div id="djice-video-grid" class="gallery-grid video-grid"></div>
+    <div id="photo-filters" class="photo-filters" aria-label="Filtrer les photos" hidden><button type="button" data-filter="Toutes" aria-pressed="true">Toutes</button><button type="button" data-filter="Mariage" aria-pressed="false">Mariages</button><button type="button" data-filter="Anniversaire" aria-pressed="false">Anniversaires</button><button type="button" data-filter="Soirée privée" aria-pressed="false">Soirées privées</button><button type="button" data-filter="Autre" aria-pressed="false">Autres</button></div><p id="filter-empty" class="empty-state" hidden>Aucune photo dans cette catégorie.</p><div id="djice-gallery-grid" class="gallery-grid"></div><div id="djice-video-grid" class="gallery-grid video-grid"></div>
     <p id="gallery-status" role="status" class="empty-state">Les photos et vidéos de nos prestations seront bientôt disponibles.</p>
   </section>
 
@@ -122,25 +123,27 @@
 
   <section id="contrat" class="section shell contract"><div><p class="eyebrow">Préparer votre événement</p><h2>Contrat & planning.</h2><p>Consultez le contrat et préparez le programme de votre soirée.</p></div><div class="actions"><a class="button button-outline" href="contrat.pdf" target="_blank" rel="noopener">Voir le contrat PDF ↗</a><a class="button button-gold" href="https://djice022-hub.github.io/Planning-de-Soir-e/" target="_blank" rel="noopener">Préparer mon planning ↗</a></div></section>
 
+  <section id="faq" class="section shell"><div class="section-heading"><div><p class="eyebrow">Questions fréquentes</p><h2>Tout savoir avant votre soirée.</h2></div></div><div class="faq-list"><details><summary>Comment demander un devis ?</summary><p>Choisissez votre formule, indiquez la date et les informations de votre événement dans le formulaire. DJ ICE vous répondra pour préparer votre devis.</p></details><details><summary>Comment confirmer une réservation ?</summary><p>Consultez les disponibilités puis contactez DJ ICE. La demande de devis ne constitue pas une réservation confirmée.</p></details><details><summary>Peut-on personnaliser la playlist ?</summary><p>Oui, partagez vos préférences musicales et le déroulement de votre soirée lors de la préparation.</p></details><details><summary>Dans quelles villes intervenez-vous ?</summary><p>Consultez la <a href="#secteur">zone d'intervention</a> ou indiquez votre lieu de réception dans la demande de devis.</p></details></div></section>
   <section id="contact" class="section contact-section"><div class="shell contact-layout">
-    <div class="contact-copy"><p class="eyebrow">Parlons de votre soirée</p><h2>Faisons de votre événement un souvenir inoubliable.</h2><p>Décrivez votre événement et recevez un devis personnalisé. Demande gratuite et sans engagement.</p><p class="response-time">Réponse annoncée sous 24 à 48 h.</p><div id="contact-methods" hidden><a id="public-phone" hidden></a><a id="public-email" hidden></a></div><div class="social-links"><a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener">Facebook ↗</a><a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener">Instagram ↗</a></div></div>
+    <div class="contact-copy"><p class="eyebrow">Parlons de votre soirée</p><h2>Faisons de votre événement un souvenir inoubliable.</h2><p>Décrivez votre événement et recevez un devis personnalisé. Demande gratuite et sans engagement.</p><p class="response-time">Réponse annoncée sous 24 à 48 h.</p><div id="contact-methods" hidden><a id="public-phone" hidden></a><a id="public-email" hidden></a><a id="public-whatsapp" hidden target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a id="public-google" hidden target="_blank" rel="noopener noreferrer">Fiche Google ↗</a></div><div class="social-links"><a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener">Facebook ↗</a><a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener">Instagram ↗</a></div></div>
     <form action="https://formspree.io/f/mwlpoerz" method="POST" class="contact-form">
       <h3>Demande de devis</h3>
       <input type="hidden" name="_next" value="https://djice022-hub.github.io/Planning-de-Soir-e/">
       <div class="form-grid"><label>Nom & prénom *<input type="text" id="name" name="Nom et Prénom" required placeholder="Jean Dupont" autocomplete="name"></label><label>Téléphone *<input type="tel" id="phone" name="Téléphone" required placeholder="06 12 34 56 78" autocomplete="tel"></label></div>
       <label>Adresse e-mail *<input type="email" name="Email" id="email" required placeholder="votre@email.com" autocomplete="email"></label>
-      <label>Adresse de facturation<textarea id="billing-address" name="Adresse de facturation" rows="2" autocomplete="street-address" placeholder="Numéro, rue, code postal, ville"></textarea></label>
+      
       <div class="form-grid"><label>Type d'événement<select id="evenement" name="Type d'événement"><option>Mariage</option><option>Anniversaire</option><option>Soirée Privée</option><option>Autre</option></select></label><label>Formule souhaitée<select id="formule" name="Formule"><option data-option="1" value="Formule 1 jour - 400 €">Formule 1 jour - 400 €</option><option data-option="2" value="Formule 2 jours - 800 €">Formule 2 jours - 800 €</option></select></label></div>
       <div class="form-grid"><label>Date de l'événement *<input type="date" id="event-date" name="Date de l'événement" required></label><label>Ville / lieu de la salle<input type="text" id="location" name="Lieu de la salle" placeholder="Ex. Douai"></label></div>
       <p id="form-date-status" class="field-status" aria-live="polite" hidden></p>
-      <div class="form-grid"><label>Heure de début estimée<input type="time" id="start-time" name="Heure de début" value="19:00"></label><label>Heure de fin estimée<input type="time" id="end-time" name="Heure de fin" value="04:00"></label></div>
+      <details class="quote-details"><summary>Informations complémentaires (facultatif)</summary><label>Adresse de facturation<textarea id="billing-address" name="Adresse de facturation" rows="2" autocomplete="street-address" placeholder="Numéro, rue, code postal, ville"></textarea></label><div class="form-grid"><label>Heure de début estimée<input type="time" id="start-time" name="Heure de début" value="19:00"></label><label>Heure de fin estimée<input type="time" id="end-time" name="Heure de fin" value="04:00"></label></div><label>Nombre d’invités<input type="number" name="Nombre d’invités" min="1" max="100000" placeholder="Ex. 80"></label></details>
       <label>Précisions / demandes particulières<textarea id="message" name="Message et précisions" rows="4" placeholder="Nombre d'invités, ambiance musicale, besoins…"></textarea></label>
-      <button type="submit" class="button button-gold">Envoyer ma demande de devis <span aria-hidden="true">↗</span></button>
+      <p class="field-status">Les informations envoyées via Formspree servent à répondre à votre demande de devis.</p><button type="submit" class="button button-gold">Envoyer ma demande de devis <span aria-hidden="true">↗</span></button>
     </form>
   </div></section>
+<section id="legal-section" class="section shell" hidden><div class="faq-list"><details id="legal-details" hidden><summary>Mentions légales</summary><p id="legal-text" class="plain-text"></p></details><details id="privacy-details" hidden><summary>Politique de confidentialité</summary><p id="privacy-text" class="plain-text"></p></details></div></section>
 </main>
 <a class="button button-gold mobile-cta" href="#contact">Demander un devis ↗</a>
-<footer><div class="shell footer-layout"><div><a class="brand" href="#accueil"><img src="logo.webp" alt="DJ ICE" width="68" height="68"></a><p>SIRET : 10019807600018</p></div><div class="footer-links"><a href="#prestations">Prestations</a><a href="#secteur">Zone d'intervention</a><a href="#contrat">Contrat & planning</a><a href="#contact">Contact</a></div><div class="footer-links"><a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener">Instagram</a><a href="admin.html" class="admin-link">Administration DJ ICE</a></div></div></footer>
+<footer><div class="shell footer-layout"><div><a class="brand" href="#accueil"><img src="logo.webp" alt="DJ ICE" width="68" height="68"></a><p>SIRET : 10019807600018</p></div><div class="footer-links"><a href="#prestations">Prestations</a><a href="#secteur">Zone d'intervention</a><a href="#contrat">Contrat & planning</a><a href="#contact">Contact</a></div><div class="footer-links"><a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener">Instagram</a><a href="#legal-section" id="legal-link" hidden>Informations légales</a><a href="admin.html" class="admin-link">Administration DJ ICE</a></div></div></footer>
 <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo agrandie"><button id="photo-close" class="dialog-close" type="button" aria-label="Fermer">×</button><img id="photo-large" alt=""><p id="photo-caption"></p></dialog>
 </body>
 </html>

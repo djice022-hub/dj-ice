@@ -84,3 +84,15 @@ Dans Administration > Mon site > Zone d’intervention, modifiez le
 titre, la description et les communes desservies (une par ligne).
 Cliquez sur Publier les modifications. La liste est limitée à 40
 communes, et reste vide si vous effacez tout le champ.
+
+GESTION DJ ICE
+Les nouveaux onglets Clients et Devis utilisent /crm dans Realtime Database.
+Publiez database.rules.json dans la console Firebase avant d'utiliser la version.
+La lecture et l'écriture de /crm sont limitées au compte correspondant à adminUid.
+Les enregistrements sont privés et ne sont jamais chargés par index.html.
+Les demandes Formspree existantes restent reçues par e-mail ; saisissez les devis manuellement.
+Les prix indiqués sont ceux enregistrés, pas des paiements ni de la comptabilité.
+Les formules supplémentaires sont publiques ; les coordonnées client et notes ne doivent jamais y figurer.
+Dans Mon site, configurez WhatsApp, le lien Google et les mentions légales/confidentialité
+avec vos propres informations professionnelles. Aucun identifiant ou mot de passe dans ces champs.
+Les jours réservés restent des dates publiques sans identité client.

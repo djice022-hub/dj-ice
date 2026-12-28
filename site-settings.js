@@ -12,14 +12,17 @@
     zoneDescription: "Je me déplace directement sur le lieu de votre événement avec le matériel de sonorisation et d'éclairage nécessaire.",
     zoneCities: 'Courchelettes\nFérin\nDouai\nCorbehem\nLambres-lez-Douai\nVitry-en-Artois\nBiache-Saint-Vaast\nPelves\nRœux',
     phone: '', email: '', promotion: '', showGallery:true, showReviews:true,
-    showEquipment:true, showStyles:true, showCalendar:true
+    showEquipment:true, showStyles:true, showCalendar:true, hideBase1:false, hideBase2:false, showFaq:true, theme:"gold", aboutText:"", whatsapp:"", googleProfile:"", legalText:"", privacyText:""
   });
-  const limits = {headline:70,headlineAccent:90,subtitle:220,intro:600,name1:60,name2:60,details1:600,details2:600,phone:35,email:120,promotion:220,zoneTitle:100,zoneDescription:600,zoneCities:1600};
-  const optional = new Set(['phone','email','promotion','zoneCities']);
+  const limits = {headline:70,headlineAccent:90,subtitle:220,intro:600,name1:60,name2:60,details1:600,details2:600,phone:35,email:120,promotion:220,zoneTitle:100,zoneDescription:600,zoneCities:1600,theme:10,aboutText:1200,whatsapp:15,googleProfile:500,legalText:5000,privacyText:5000};
+  const optional = new Set(['phone','email','promotion','zoneCities','aboutText','whatsapp','googleProfile','legalText','privacyText']);
   function valid(key,value){
     if (typeof defaults[key]==='boolean') return typeof value==='boolean';
     if (typeof defaults[key]==='number') return typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100000 && Math.abs(value*100-Math.round(value*100))<1e-6;
     if (typeof value!=='string'||value.length>limits[key]||(!optional.has(key)&&!value.trim())) return false;
+    if(key==='theme'&&!['gold','violet','ice'].includes(value))return false;
+    if(key==='whatsapp'&&value&&!/^[1-9][0-9]{6,14}$/.test(value))return false;
+    if(key==='googleProfile'&&value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||!['maps.app.goo.gl','g.page','google.com','www.google.com','maps.google.com','google.fr','www.google.fr','maps.google.fr','share.google'].includes(u.hostname))return false;}catch{return false;}}
     if(key==='zoneCities'&&(value.split(/\r?\n/).filter(s=>s.trim()).length>40||value.split(/\r?\n/).some(s=>s.trim().length>80)))return false;
     if(key==='email'&&value&&!/^[A-Za-z0-9.!#$%&'*+/=^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value))return false;
     if(key==='phone'&&value&&!/^[+0-9(). -]{5,35}$/.test(value))return false;
