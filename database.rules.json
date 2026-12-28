@@ -15,10 +15,18 @@
       "$id": {
         ".write": "auth != null && root.child('adminUid').val() === auth.uid",
         ".validate": "newData.hasChildren(['title', 'image', 'createdAt'])",
-        "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 70" },
-        "image": { ".validate": "newData.isString() && newData.val().length <= 220000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)" },
-        "createdAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
-        "$other": { ".validate": false }
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 70"
+        },
+        "image": {
+          ".validate": "newData.isString() && newData.val().length <= 220000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "reviews": {
@@ -26,20 +34,119 @@
       "$id": {
         ".write": "auth != null && root.child('adminUid').val() === auth.uid",
         ".validate": "newData.hasChildren(['name', 'text', 'rating', 'createdAt'])",
-        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600" },
-        "rating": { ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)" },
-        "createdAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
-        "$other": { ".validate": false }
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600"
+        },
+        "rating": {
+          ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "calendar": {
       ".read": true,
       ".write": "auth != null && root.child('adminUid').val() === auth.uid",
       ".validate": "newData.hasChild('initialized') && newData.child('initialized').val() === true",
-      "initialized": { ".validate": "newData.val() === true" },
-      "dates": { "$date": { ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.val() === true" } },
-      "$other": { ".validate": false }
+      "initialized": {
+        ".validate": "newData.val() === true"
+      },
+      "dates": {
+        "$date": {
+          ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.val() === true"
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "siteSettings": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+      ".validate": "newData.hasChildren(['headline', 'headlineAccent', 'subtitle', 'intro', 'name1', 'name2', 'details1', 'details2', 'phone', 'email', 'promotion', 'price1', 'price2', 'showGallery', 'showReviews', 'showEquipment', 'showStyles', 'showCalendar'])",
+      "headline": {
+        ".validate": "newData.isString() && newData.val().length <= 70 && newData.val().length > 0"
+      },
+      "headlineAccent": {
+        ".validate": "newData.isString() && newData.val().length <= 90 && newData.val().length > 0"
+      },
+      "subtitle": {
+        ".validate": "newData.isString() && newData.val().length <= 220 && newData.val().length > 0"
+      },
+      "intro": {
+        ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().length > 0"
+      },
+      "name1": {
+        ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().length > 0"
+      },
+      "name2": {
+        ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().length > 0"
+      },
+      "details1": {
+        ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().length > 0"
+      },
+      "details2": {
+        ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().length > 0"
+      },
+      "phone": {
+        ".validate": "newData.isString() && newData.val().length <= 35"
+      },
+      "email": {
+        ".validate": "newData.isString() && newData.val().length <= 120"
+      },
+      "promotion": {
+        ".validate": "newData.isString() && newData.val().length <= 220"
+      },
+      "price1": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+      },
+      "price2": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+      },
+      "showGallery": {
+        ".validate": "newData.isBoolean()"
+      },
+      "showReviews": {
+        ".validate": "newData.isBoolean()"
+      },
+      "showEquipment": {
+        ".validate": "newData.isBoolean()"
+      },
+      "showStyles": {
+        ".validate": "newData.isBoolean()"
+      },
+      "showCalendar": {
+        ".validate": "newData.isBoolean()"
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "videos": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['title', 'youtubeId', 'createdAt'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 70"
+        },
+        "youtubeId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

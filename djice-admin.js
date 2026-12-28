@@ -2,11 +2,17 @@
 const $=id=>document.getElementById(id);
 let app,auth,db,authorized=false,connectionReady=false,calendar=null,oldDates=null;
 let listeners=[],sessionGeneration=0,photosReady=false,reviewsReady=false,photoCount=0,reviewCount=0;
+let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
+function selectPanel(id){document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.panel===id;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});}
+function hydrateSettings(data){for(const input of document.querySelectorAll('[data-setting]')){const v=data[input.dataset.setting];if(input.type==='checkbox')input.checked=v;else input.value=v;}settingsDirty=false;}
+function receiveSettings(snap){settingsSaved=DJICE_SITE.normalize(snap.val());settingsReady=true;$('settings-fields').disabled=false;if(!settingsDirty||settingsSaving){hydrateSettings(settingsSaved);$('settings-info').textContent='Réglages synchronisés. Vos modifications seront visibles après publication.';}else{$('settings-info').textContent='Vous avez des modifications non publiées. Rechargez les réglages si nécessaire.';}}
+function readSettingsForm(){const values={};for(const input of document.querySelectorAll('[data-setting]')){const key=input.dataset.setting;const v=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value.trim();if(!DJICE_SITE.valid(key,v)){input.focus();throw Error('Champ invalide : '+key);}values[key]=v;}return values;}
+function renderVideos(snap){const entries=sorted(snap.val());videosReady=true;videoCount=entries.length;$('video-fields').disabled=false;$('videos-info').textContent='Vidéos synchronisées. Maximum de 30 liens.';const list=$('video-list');list.replaceChildren();if(!entries.length){const p=document.createElement('p');p.textContent='Aucune vidéo publiée.';list.append(p);}for(const [id,v] of entries)makeRow(list,v.title,'YouTube — '+v.youtubeId,()=>db.ref('videos').child(id).remove());}
 function status(message){$('status').hidden=!message;$('status').textContent=message||'';}
 function showError(err){console.error(err?.code||'DJICE operation error');status("Action impossible. Vérifiez la connexion et les droits administrateur, puis réessayez.");}
 function requireAdmin(){if(!authorized||!auth?.currentUser||!connectionReady)throw Error('Not connected');}
-function detach(){for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=false;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list'])$(id).replaceChildren();}
-function listen(ref,cb){ref.on('value',cb,showError);listeners.push([ref,cb]);}
+function detach(){for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
+function listen(ref,cb,onError=showError){ref.on('value',cb,onError);listeners.push([ref,cb]);}
 function makeRow(container,heading,detail,onDelete,image){
   const row=document.createElement('div');row.className='item';
   if(image&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)){const img=document.createElement('img');img.src=image;img.alt=heading;row.append(img);}
@@ -83,13 +89,15 @@ async function start(){
       if(generation!==sessionGeneration)return;
       if(s.val()!==user.uid)throw Error('Not administrator');
       authorized=true;$('login').hidden=true;$('dashboard').hidden=false;status('Connexion administrateur réussie.');
-      listen(db.ref('.info/connected'),s=>{connectionReady=s.val()===true;if(!connectionReady)status('Connexion interrompue. Les modifications sont indisponibles.');});
+      selectPanel('settings-panel');
+      listen(db.ref('.info/connected'),s=>{connectionReady=s.val()===true;$('connection-label').textContent=connectionReady?'Connecté à Firebase':'Hors connexion — modifications indisponibles';$('connection-label').classList.toggle('online',connectionReady);});
+      listen(db.ref('siteSettings'),receiveSettings,()=>{$('settings-fields').disabled=true;settingsReady=false;$('settings-info').textContent='Réglages indisponibles : vérifiez les règles Firebase.';});
+      listen(db.ref('videos'),renderVideos,()=>{$('video-fields').disabled=true;videosReady=false;$('videos-info').textContent='Vidéos indisponibles : vérifiez les règles Firebase.';});
       listen(db.ref('photos'),s=>publishList('photos',s));
       listen(db.ref('reviews'),s=>publishList('reviews',s));
       listen(db.ref('calendar'),s=>{calendar=s.val();renderCalendar();});
       try{
-        const legacy=(firebase.apps.find(a=>a.name==='legacy')||firebase.initializeApp({databaseURL:window.djiceLegacyURL},'legacy')).database();
-        const snap=await legacy.ref('bookedDates').once('value');
+        const snap=await db.ref('bookedDates').once('value');
         if(generation===sessionGeneration){oldDates=[...new Set(Object.values(snap.val()||{}).filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))];renderCalendar();}
       }catch{if(generation===sessionGeneration){oldDates=null;renderCalendar();}}
     }catch(err){if(generation!==sessionGeneration)return;status('Accès refusé : ce compte n’est pas administrateur ou les règles Firebase ne sont pas prêtes.');await auth.signOut().catch(()=>{});}
@@ -108,7 +116,23 @@ async function start(){
     if(!name||!text||!Number.isInteger(rating)||rating<1||rating>5){status('Renseignez un avis complet et une note valide.');return;}
     await db.ref('reviews').push({name,text,rating,createdAt:firebase.database.ServerValue.TIMESTAMP});$('review-form').reset();status('Avis publié et synchronisé.');
   });
-  $('import-calendar').addEventListener('click',()=>initializeCalendar(true));$('new-calendar').addEventListener('click',()=>initializeCalendar(false));
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>selectPanel(b.dataset.panel)));
+  $('settings-form').addEventListener('input',()=>{settingsDirty=true;$('settings-info').textContent='Modifications non publiées.';});
+  $('reset-settings').addEventListener('click',()=>{hydrateSettings(settingsSaved);$('settings-info').textContent='Réglages enregistrés rechargés.';});
+  bindForm('settings-form',async()=>{
+    if(!settingsReady)throw Error('Réglages non chargés');
+    let values;try{values=readSettingsForm();}catch(e){status('Vérifiez les champs : prix, textes, téléphone ou e-mail.');return;}
+    settingsSaving=true;
+    try{await db.ref('siteSettings').set(values);settingsSaved=values;hydrateSettings(values);$('settings-info').textContent='Réglages publiés et synchronisés.';status('Site mis à jour.');}finally{settingsSaving=false;}
+  });
+  bindForm('video-form',async()=>{
+    if(!videosReady)throw Error('Vidéos non chargées');
+    if(videoCount>=30){status('Maximum de 30 vidéos. Supprimez un lien avant d’en ajouter un autre.');return;}
+    const title=$('video-title').value.trim(),youtubeId=DJICE_SITE.videoId($('video-url').value);
+    if(!title||!youtubeId){status('Entrez un titre et un lien YouTube valide.');return;}
+    await db.ref('videos').push({title,youtubeId,createdAt:firebase.database.ServerValue.TIMESTAMP});$('video-form').reset();status('Vidéo publiée et synchronisée.');
+  });
+  $('import-calendar').addEventListener('click',()=>initializeCalendar(true));
   bindForm('calendar-form',async()=>{const date=$('date').value;if(calendar?.initialized!==true||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;await db.ref('calendar/dates').child(date).set(true);$('calendar-form').reset();status('Date réservée, calendrier synchronisé.');});
 }
 start().catch(showError);

@@ -58,3 +58,22 @@ LIMITES
 Les photos sont compressées à 220 000 caractères au maximum.
 L'interface prévoit 30 photos et 100 avis. Surveillez les quotas de
 votre projet Firebase, notamment en cas de trafic élevé.
+
+PERSONNALISATION DU SITE
+------------------------
+Dans Administration > Mon site, renseignez les textes, les noms et
+prix des formules, les prestations incluses, vos coordonnées PUBLIQUES,
+une éventuelle promotion, et les rubriques à afficher. Les coordonnées
+ou la promotion laissées vides restent masquées. Cliquez sur Publier
+les modifications. Votre mot de passe et votre e-mail de connexion
+n'ont pas à être saisis dans les informations publiques.
+
+Dans Vidéos, ajoutez des liens YouTube vers vos vidéos réelles. Aucun
+fichier vidéo n'est stocké dans Firebase ; les visiteurs ouvrent les
+liens sur YouTube. Ne publiez que les contenus dont vous avez les droits.
+Le calendrier public permet de choisir une date disponible pour
+préremplir le formulaire, sans confirmer une réservation.
+
+Les règles siteSettings et videos doivent être publiées dans Realtime
+Database. Elles sont lisibles par tous, mais modifiables uniquement
+par le même administrateur. Les autres règles restent inchangées.

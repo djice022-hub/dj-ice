@@ -1,0 +1,47 @@
+/* Public business data only. Passwords and administrator identifiers never belong here. */
+(() => {
+  'use strict';
+  const defaults = Object.freeze({
+    headline: 'La bande-son de', headlineAccent: 'vos plus beaux moments.',
+    subtitle: 'Mariage, anniversaire ou soirée privée : une ambiance musicale pensée autour de vous et de vos invités.',
+    intro: "Des grands classiques des années 80, 90 et 2000 aux hits d’aujourd’hui, DJ ICE vous accompagne pour créer une soirée qui vous ressemble, avec une playlist personnalisée et une animation adaptée à votre événement.",
+    name1: 'Formule 1 jour', name2: 'Formule 2 jours', price1: 400, price2: 800,
+    details1: "Prestation complète sur 1 jour\nSonorisation, éclairage & photobooth\nAnimation musicale sur mesure\nSoirée dansante jusqu’à la fin\nPlaylists personnalisées",
+    details2: "Prestation complète sur 2 jours\nSonorisation, éclairage & photobooth\nAnimation musicale sur mesure\nSoirée dansante jusqu’à la fin\nPlaylists personnalisées",
+    phone: '', email: '', promotion: '', showGallery:true, showReviews:true,
+    showEquipment:true, showStyles:true, showCalendar:true
+  });
+  const limits = {headline:70,headlineAccent:90,subtitle:220,intro:600,name1:60,name2:60,details1:600,details2:600,phone:35,email:120,promotion:220};
+  const optional = new Set(['phone','email','promotion']);
+  function valid(key,value){
+    if (typeof defaults[key]==='boolean') return typeof value==='boolean';
+    if (typeof defaults[key]==='number') return typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100000 && Math.abs(value*100-Math.round(value*100))<1e-6;
+    if (typeof value!=='string'||value.length>limits[key]||(!optional.has(key)&&!value.trim())) return false;
+    if(key==='email'&&value&&!/^[A-Za-z0-9.!#$%&'*+/=^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value))return false;
+    if(key==='phone'&&value&&!/^[+0-9(). -]{5,35}$/.test(value))return false;
+    return true;
+  }
+  function normalize(raw){
+    const data={...defaults};
+    for(const key of Object.keys(defaults))if(valid(key,raw?.[key]))data[key]=raw[key];
+    return data;
+  }
+  function formatPrice(price){return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:Number.isInteger(price)?0:2,minimumFractionDigits:0}).format(price);}
+  function videoId(value){
+    const s=String(value||'').trim();
+    if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+    try{
+      const u=new URL(s);
+      if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+      const path=u.pathname.split('/').filter(Boolean);
+      let id=null;
+      if(u.hostname==='youtu.be'&&path.length===1) id=path[0];
+      if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)){
+        if(u.pathname==='/watch')id=u.searchParams.get('v');
+        else if(['shorts','embed','live'].includes(path[0])&&path.length===2)id=path[1];
+      }
+      return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:null;
+    }catch{return null;}
+  }
+  window.DJICE_SITE={defaults,limits,valid,normalize,formatPrice,videoId};
+})();
