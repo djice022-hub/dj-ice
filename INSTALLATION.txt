@@ -1,0 +1,60 @@
+DJ ICE — ESPACE ADMINISTRATEUR
+===============================
+
+Site : https://djice022-hub.github.io/dj-ice/
+Administration : https://djice022-hub.github.io/dj-ice/admin.html
+Dépôt : https://github.com/djice022-hub/dj-ice
+
+CONNEXION ET UTILISATION
+-----------------------
+Ouvrez Administration DJ ICE en bas du site. Connectez-vous avec
+l'adresse e-mail et le mot de passe de votre compte Firebase.
+N'envoyez jamais votre mot de passe par message et ne l'ajoutez jamais
+au dépôt. Il n'existe pas de formulaire d'inscription sur le site.
+
+Ajoutez vos photos (JPG, PNG, WebP de moins de 20 Mo) et vos avis
+clients réels, ou supprimez les éléments publiés à l'aide des boutons.
+Les données sont synchronisées dans Realtime Database et s'affichent
+sur le site public. Déconnectez-vous lorsque vous avez terminé.
+
+CALENDRIER
+----------
+L'ancien calendrier est conservé en lecture seule. La première fois,
+dans Administration > Calendrier, cliquez sur Importer les dates
+existantes, vérifiez le nombre de dates, puis confirmez. Ne choisissez
+pas de calendrier vide si vous souhaitez conserver les réservations.
+Après l'import, gérez toutes les dates dans le nouveau tableau de bord.
+
+SÉCURITÉ ET MAINTENANCE
+----------------------
+Le site utilise le projet Firebase existant dj-ice-e1ca9 et la méthode
+d'authentification E-mail/Mot de passe. Le fichier firebase-config.js
+contient uniquement la configuration publique de l'application Web.
+Les autorisations sont appliquées côté serveur par Realtime Database,
+pas par un mot de passe dans le HTML.
+
+La clé adminUid de la base identifie l'unique compte autorisé.
+Les règles publiées sont reproduites dans database.rules.json :
+lecture publique des photos, avis et dates ; seules les écritures
+autorisées de l'administrateur sont acceptées. L'ancienne branche
+bookedDates est accessible en lecture seule. Ne remplacez jamais ces
+règles par des règles publiques d'écriture. Si vous changez de compte
+administrateur, mettez à jour adminUid depuis la console Firebase.
+
+Console : https://console.firebase.google.com/
+Dans Authentication > Paramètres > Domaines autorisés, ajoutez si
+nécessaire djice022-hub.github.io (sans https:// ni /dj-ice).
+
+VÉRIFICATIONS
+-------------
+Testez la connexion avec votre propre mot de passe. Publiez une photo
+de test, vérifiez-la dans une fenêtre privée, puis supprimez-la.
+Vérifiez également l'affichage du calendrier après son import.
+Aucun contenu qui était enregistré uniquement dans le navigateur
+n'est transféré automatiquement.
+
+LIMITES
+-------
+Les photos sont compressées à 220 000 caractères au maximum.
+L'interface prévoit 30 photos et 100 avis. Surveillez les quotas de
+votre projet Firebase, notamment en cas de trafic élevé.
