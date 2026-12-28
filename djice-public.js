@@ -96,8 +96,32 @@ function renderReviews(data){
     const quote=document.createElement('p');quote.textContent='« '+v.text+' »';card.append(stars,name,quote);grid.append(card);
   }byId('reviews-status').hidden=items.length>0;byId('reviews-status').textContent='Les avis de nos clients seront bientôt disponibles.';
 }
+let currentHeroPhotos=[],heroIndex=0;
+function showHeroPhoto(){
+  const count=currentHeroPhotos.length,v=currentHeroPhotos[heroIndex];
+  byId('hero-logo').hidden=!!v;byId('hero-photo-wrap').hidden=!v;
+  byId('hero-photo-controls').hidden=count<2;
+  if(!v){byId('hero-photo').removeAttribute('src');return;}
+  const img=byId('hero-photo');img.src=v.image;img.alt=v.title;
+  byId('hero-photo-position').textContent=(heroIndex+1)+' / '+count;
+}
+function renderHeroPhotos(raw){
+  const oldSlot=currentHeroPhotos[heroIndex]?.slot;
+  currentHeroPhotos=ds.heroImages(raw);
+  heroIndex=Math.max(0,currentHeroPhotos.findIndex(v=>v.slot===oldSlot));showHeroPhoto();
+}
+function applySectionOrder(value){
+  const order=value.split(','),main=byId('main'),legal=byId('legal-section');
+  const current=[...main.children].map(el=>el.id).filter(id=>Object.prototype.hasOwnProperty.call(ds.sections,id));
+  if(current.join(',')!==value)for(const id of order)main.insertBefore(byId(id),legal);
+  const nav=byId('nav-links');
+  const entries=[...nav.children];
+  for(const id of order){const li=entries.find(li=>li.querySelector('a')?.getAttribute('href')==='#'+id);if(li)nav.append(li);}
+}
 function applySettings(raw){
   settings=ds.normalize(raw);
+  for(const el of document.querySelectorAll('[data-copy]'))if(typeof settings[el.dataset.copy]==='string')el.textContent=settings[el.dataset.copy];
+  applySectionOrder(settings.sectionOrder);
   for(const key of ['headline','headlineAccent','subtitle','intro','name1','name2','promotion','zoneTitle','zoneDescription'])byId(key).textContent=settings[key];
   for(const n of [1,2]){
     byId('price'+n).textContent=ds.formatPrice(settings['price'+n]);
@@ -140,7 +164,7 @@ function renderOffers(){
     const h=document.createElement('h3');h.textContent=v.title;
     const price=document.createElement('div');price.className='price';price.textContent=ds.formatPrice(v.price);
     const list=document.createElement('ul');for(const line of v.details.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const li=document.createElement('li');li.textContent=line;list.append(li);}
-    const a=document.createElement('a');a.className='button button-outline';a.href='#contact';a.dataset.plan='extra-'+id;a.textContent='Demander cette formule';
+    const a=document.createElement('a');a.className='button button-outline';a.href='#contact';a.dataset.plan='extra-'+id;a.textContent=settings.planButton;
     card.append(h,price,list,a);grid.append(card);add('extra-'+id,v.title,v.price);
   }
   if(!select.options.length){const o=document.createElement('option');o.textContent='Sur devis';select.append(o);}
@@ -156,6 +180,8 @@ byId('event-date').min=today;byId('event-date').addEventListener('change',()=>{c
 byId('pricing-grid').addEventListener('click',e=>{const a=e.target.closest('[data-plan]');if(!a)return;for(const option of byId('formule').options)if(option.dataset.option===a.dataset.plan)option.selected=true;dateWarning();});
 byId('formule').addEventListener('change',dateWarning);
 byId('photo-filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;photoFilter=b.dataset.filter;for(const btn of byId('photo-filters').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===b));renderPhotos(photoData);});
+byId('hero-prev').addEventListener('click',()=>{if(currentHeroPhotos.length){heroIndex=(heroIndex-1+currentHeroPhotos.length)%currentHeroPhotos.length;showHeroPhoto();}});
+byId('hero-next').addEventListener('click',()=>{if(currentHeroPhotos.length){heroIndex=(heroIndex+1)%currentHeroPhotos.length;showHeroPhoto();}});
 byId('photo-close').addEventListener('click',()=>byId('photo-dialog').close());
 byId('photo-dialog').addEventListener('click',e=>{if(e.target===byId('photo-dialog'))e.currentTarget.close();});
 applySettings(null);renderCalendar();
@@ -168,5 +194,7 @@ try{
   db.ref('videos').on('value',s=>renderVideos(s.val()),()=>{videosError=videosReady=true;mediaStatus();});
   db.ref('reviews').on('value',s=>renderReviews(s.val()),()=>{byId('reviews-status').hidden=false;byId('reviews-status').textContent='Avis momentanément indisponibles.';});
   db.ref('offers').on('value',s=>{extraOffers=rows(s.val()).filter(([,v])=>typeof v.title==='string'&&typeof v.details==='string'&&typeof v.price==='number'&&v.price>=0&&v.price<=100000);renderOffers();},()=>{});
+  db.ref('heroImages').on('value',s=>renderHeroPhotos(s.val()),()=>{/* Preserve default logo if unavailable. */});
   db.ref('siteSettings').on('value',s=>applySettings(s.val()),()=>{/* Retain the complete built-in business data if unavailable. */});
 }catch(e){console.warn('Connexion DJ ICE indisponible.');newCalendarFailed=true;renderCalendar();}
+

@@ -166,6 +166,87 @@
       },
       "privacyText": {
         ".validate": "newData.isString() && newData.val().length <= 5000"
+      },
+      "heroEyebrow": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "servicesTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "aboutTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "equipmentTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "galleryTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "calendarTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "stylesTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "reviewsTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "stepsTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "contractTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "faqTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "contactTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "formTitle": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+      },
+      "quoteButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "servicesButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "planButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "dateButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "pdfButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "planningButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "promoButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "submitButton": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+      },
+      "navServices": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+      },
+      "navGallery": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+      },
+      "navCalendar": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+      },
+      "navReviews": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+      },
+      "navContact": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+      },
+      "sectionOrder": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 180 && newData.val().matches(/^[a-z,-]+$/)"
       }
     },
     "videos": {
@@ -262,6 +343,25 @@
         },
         "createdAt": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "heroImages": {
+      ".read": true,
+      "$slot": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+        ".validate": "($slot === '1' || $slot === '2' || $slot === '3') && newData.hasChildren(['title', 'image', 'createdAt'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "image": {
+          ".validate": "newData.isString() && newData.val().length <= 220000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
         },
         "$other": {
           ".validate": false

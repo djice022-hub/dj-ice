@@ -2,16 +2,66 @@
 const $=id=>document.getElementById(id);
 let app,auth,db,authorized=false,connectionReady=false,calendar=null,oldDates=null;
 let listeners=[],sessionGeneration=0,photosReady=false,reviewsReady=false,photoCount=0,reviewCount=0;
+let homePhotosReady=false,homePhotos=[];
 let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
 function selectPanel(id){document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.panel===id;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});}
-function hydrateSettings(data){for(const input of document.querySelectorAll('[data-setting]')){const v=data[input.dataset.setting];if(input.type==='checkbox')input.checked=v;else input.value=v;}settingsDirty=false;}
+function hydrateSettings(data){for(const input of document.querySelectorAll('[data-setting]')){const v=data[input.dataset.setting];if(input.type==='checkbox')input.checked=v;else input.value=v;}renderOrder();settingsDirty=false;}
+function orderChanged(order,announce,focusKey,direction){
+  const field=$('section-order');field.value=order.join(',');
+  field.dispatchEvent(new Event('input',{bubbles:true}));renderOrder();
+  $('order-feedback').textContent=announce;
+  if(focusKey){
+    const row=[...$('order-list').children].find(li=>li.dataset.section===focusKey);
+    const buttons=row?.querySelectorAll('button');const desired=direction<0?buttons?.[0]:buttons?.[1];
+    (desired&&!desired.disabled?desired:[...buttons||[]].find(b=>!b.disabled))?.focus();
+  }
+}
+function renderOrder(){
+  const raw=$('section-order').value;
+  const order=(DJICE_SITE.valid('sectionOrder',raw)?raw:DJICE_SITE.defaults.sectionOrder).split(',');
+  const list=$('order-list');list.replaceChildren();
+  order.forEach((key,i)=>{
+    const row=document.createElement('li');row.dataset.section=key;
+    const label=document.createElement('span');label.textContent=DJICE_SITE.sections[key];label.className='order-name';
+    const controls=document.createElement('div');controls.className='order-controls';
+    for(const [delta,text,action] of [[-1,'↑','Monter'],[1,'↓','Descendre']]){
+      const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;
+      b.setAttribute('aria-label',action+' '+DJICE_SITE.sections[key]);b.disabled=i+delta<0||i+delta>=order.length;
+      b.onclick=()=>{const next=[...order];[next[i],next[i+delta]]=[next[i+delta],next[i]];orderChanged(next,DJICE_SITE.sections[key]+' — position '+(i+delta+1)+' sur '+order.length,key,delta);};
+      controls.append(b);
+    }
+    row.append(label,controls);list.append(row);
+  });
+}
+function renderHomePhotos(snap){
+  homePhotos=DJICE_SITE.heroImages(snap.val());homePhotosReady=true;$('home-photo-fields').disabled=false;
+  $('home-photo-info').textContent=homePhotos.length+' photo(s) d’accueil publiée(s) sur 3.';
+  const list=$('home-photo-list');list.replaceChildren();
+  for(const slot of ['1','2','3']){
+    const v=homePhotos.find(p=>p.slot===slot);
+    const card=document.createElement('article');card.className='home-photo-card';
+    const frame=document.createElement('div');frame.className='home-photo-preview';
+    if(v){const img=document.createElement('img');img.src=v.image;img.alt=v.title;frame.append(img);}
+    else{const span=document.createElement('span');span.textContent='Emplacement vide';frame.append(span);}
+    const name=document.createElement('strong');name.textContent='Photo '+slot+(v?' — '+v.title:'');
+    const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent=v?'Remplacer':'Ajouter';
+    edit.onclick=()=>{$('home-photo-slot').value=slot;$('home-photo-title').value=v?.title||'';$('home-photo-file').focus();};
+    card.append(frame,name,edit);
+    if(v){
+      const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Retirer';
+      remove.onclick=async()=>{if(!confirm('Retirer cette photo d’accueil du site ?'))return;remove.disabled=true;try{requireAdmin();await db.ref('heroImages').child(slot).remove();status('Photo d’accueil retirée.');}catch(e){showError(e);}finally{remove.disabled=false;}};
+      card.append(remove);
+    }
+    list.append(card);
+  }
+}
 function receiveSettings(snap){settingsSaved=DJICE_SITE.normalize(snap.val());settingsReady=true;$('settings-fields').disabled=false;if(!settingsDirty||settingsSaving){hydrateSettings(settingsSaved);$('settings-info').textContent='Réglages synchronisés. Vos modifications seront visibles après publication.';}else{$('settings-info').textContent='Vous avez des modifications non publiées. Rechargez les réglages si nécessaire.';}}
 function readSettingsForm(){const values={};for(const input of document.querySelectorAll('[data-setting]')){const key=input.dataset.setting;const v=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value.trim();if(!DJICE_SITE.valid(key,v)){input.focus();throw Error('Champ invalide : '+key);}values[key]=v;}return values;}
 function renderVideos(snap){const entries=sorted(snap.val());videosReady=true;videoCount=entries.length;$('video-fields').disabled=false;$('videos-info').textContent='Vidéos synchronisées. Maximum de 30 liens.';const list=$('video-list');list.replaceChildren();if(!entries.length){const p=document.createElement('p');p.textContent='Aucune vidéo publiée.';list.append(p);}for(const [id,v] of entries)makeRow(list,v.title,'YouTube — '+v.youtubeId,()=>db.ref('videos').child(id).remove());}
 function status(message){$('status').hidden=!message;$('status').textContent=message||'';}
 function showError(err){console.error(err?.code||'DJICE operation error');status("Action impossible. Vérifiez la connexion et les droits administrateur, puis réessayez.");}
 function requireAdmin(){if(!authorized||!auth?.currentUser||!connectionReady)throw Error('Not connected');}
-function detach(){DJICE_MANAGEMENT.detach();for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
+function detach(){DJICE_MANAGEMENT.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
 function listen(ref,cb,onError=showError){ref.on('value',cb,onError);listeners.push([ref,cb]);}
 function makeRow(container,heading,detail,onDelete,image){
   const row=document.createElement('div');row.className='item';
@@ -101,6 +151,7 @@ async function start(){
       selectPanel('settings-panel');DJICE_MANAGEMENT.connect({db,listen,requireAdmin,status,showError,selectPanel,sorted});
       listen(db.ref('.info/connected'),s=>{connectionReady=s.val()===true;$('connection-label').textContent=connectionReady?'Connecté à Firebase':'Hors connexion — modifications indisponibles';$('connection-label').classList.toggle('online',connectionReady);});
       listen(db.ref('siteSettings'),receiveSettings,()=>{$('settings-fields').disabled=true;settingsReady=false;$('settings-info').textContent='Réglages indisponibles : vérifiez les règles Firebase.';});
+      listen(db.ref('heroImages'),renderHomePhotos,()=>{homePhotosReady=false;$('home-photo-fields').disabled=true;$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Photos d’accueil indisponibles : vérifiez la connexion.';});
       listen(db.ref('videos'),renderVideos,()=>{$('video-fields').disabled=true;videosReady=false;$('videos-info').textContent='Vidéos indisponibles : vérifiez les règles Firebase.';});
       listen(db.ref('photos'),s=>publishList('photos',s));
       listen(db.ref('reviews'),s=>publishList('reviews',s));
@@ -112,6 +163,17 @@ async function start(){
     }catch(err){if(generation!==sessionGeneration)return;status('Accès refusé : ce compte n’est pas administrateur ou les règles Firebase ne sont pas prêtes.');await auth.signOut().catch(()=>{});}
   });
   DJICE_MANAGEMENT.bind(bindForm,selectPanel);
+  $('reset-order').addEventListener('click',()=>orderChanged(DJICE_SITE.defaults.sectionOrder.split(','),'Ordre d’origine restauré. Publiez pour appliquer.'));
+  bindForm('home-photo-form',async()=>{
+    if(!homePhotosReady)throw Error('Photos non chargées');
+    const slot=$('home-photo-slot').value,title=$('home-photo-title').value.trim(),file=$('home-photo-file').files[0],generation=sessionGeneration;
+    if(!['1','2','3'].includes(slot)||!title||!file)return;
+    if(homePhotos.some(v=>v.slot===slot)&&!confirm('Remplacer la photo '+slot+' actuellement publiée ?'))return;
+    let image;try{image=await resize(file);}catch(e){status(e.message);return;}
+    if(generation!==sessionGeneration)return;
+    requireAdmin();await db.ref('heroImages').child(slot).set({title,image,createdAt:firebase.database.ServerValue.TIMESTAMP});
+    if(generation===sessionGeneration){$('home-photo-form').reset();status('Photo d’accueil publiée et synchronisée.');}
+  });
   bindForm('photo-form',async()=>{
     if(!photosReady)throw Error('Not loaded');
     if(photoCount>=30){status('Maximum de 30 photos. Supprimez une photo pour en ajouter une autre.');return;}
@@ -156,3 +218,4 @@ async function start(){
   });
 }
 start().catch(showError);
+

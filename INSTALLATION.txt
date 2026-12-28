@@ -94,3 +94,13 @@ Les formules supplémentaires sont publiques ; les coordonnées client et notes 
 Dans Mon site, configurez WhatsApp, le lien Google et les mentions légales/confidentialité
 avec vos propres informations professionnelles. Aucun identifiant ou mot de passe dans ces champs.
 Les jours réservés restent des dates publiques sans identité client.
+
+
+PERSONNALISATION AVANCÉE
+Dans Administration > Mon site, les titres et les libellés des boutons sont modifiables.
+Utilisez les flèches pour changer l'ordre des rubriques puis publiez vos modifications.
+L'accueil, les informations légales et le pied de page restent fixes.
+Dans Photos d'accueil, ajoutez, remplacez ou retirez jusqu'à trois images.
+Le visuel du logo revient si aucune image d'accueil n'est publiée.
+Les photos sont publiques et compressées localement avant publication.
+Publiez database.rules.json dans Firebase pour activer les nouveaux champs et /heroImages.
