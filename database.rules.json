@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "adminUid": {
+      ".read": "auth != null && data.val() === auth.uid",
+      ".write": false
+    },
+    "photos": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['title', 'image', 'createdAt'])",
+        "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 70" },
+        "image": { ".validate": "newData.isString() && newData.val().length <= 220000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)" },
+        "createdAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "reviews": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['name', 'text', 'rating', 'createdAt'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600" },
+        "rating": { ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)" },
+        "createdAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "calendar": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminUid').val() === auth.uid",
+      ".validate": "newData.hasChild('initialized') && newData.child('initialized').val() === true",
+      "initialized": { ".validate": "newData.val() === true" },
+      "dates": { "$date": { ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.val() === true" } },
+      "$other": { ".validate": false }
+    }
+  }
+}

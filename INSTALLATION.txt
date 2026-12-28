@@ -1,0 +1,120 @@
+DJ ICE — INSTALLATION DU NOUVEL ESPACE ADMINISTRATEUR
+===================================================
+
+Cette version est préparée pour le dépôt :
+https://github.com/djice022-hub/dj-ice
+Le site déjà publié n'est pas modifié par ce ZIP.
+
+IMPORTANT : la connexion n'est pas active avant les étapes 1 à 4.
+Ne publiez jamais votre mot de passe, clé privée de compte de service,
+jeton GitHub ni identifiants de connexion dans le dépôt.
+
+1. CRÉER UN NOUVEAU PROJET FIREBASE
+----------------------------------
+Ouvrez https://console.firebase.google.com/ avec un compte Google que
+vous contrôlez. Créez un projet (par exemple « DJ ICE Admin »).
+Vous pouvez désactiver Google Analytics si vous ne l'utilisez pas.
+Le projet précédent (dj-ice-e1ca9) est uniquement consulté pour lire
+les anciennes disponibilités.
+
+Dans les paramètres du nouveau projet > Général > Vos applications,
+ajoutez une application Web (icône </>). Ne cochez pas l'hébergement
+Firebase : vous gardez GitHub Pages.
+
+Dans Authentication, démarrez le service et activez la méthode
+E-mail/Mot de passe. Dans l'onglet Utilisateurs, ajoutez votre compte
+administrateur : une adresse e-mail à vous et un mot de passe fort,
+unique, que vous gardez secret. Copiez l'UID affiché pour ce compte.
+Ne créez aucun formulaire d'inscription sur le site.
+
+2. CRÉER ET PROTÉGER LA BASE DE DONNÉES
+-------------------------------------
+Dans Realtime Database, créez une base en mode verrouillé (pas en
+mode test), dans une région adaptée. Copiez son URL HTTPS exacte.
+
+Dans l'onglet Données, ajoutez à la racine :
+  clé : adminUid
+  type : chaîne (String)
+  valeur : l'UID exact de votre compte administrateur
+
+Dans l'onglet Règles, remplacez les règles du NOUVEAU projet par
+le contenu de database.rules.json et publiez-les. Elles autorisent
+la lecture publique des photos, avis et dates, mais les écritures
+uniquement au compte dont l'UID est enregistré. Un autre compte,
+même connecté, ne peut pas modifier ces éléments.
+
+Ne modifiez pas les règles de l'ancien projet sans en être propriétaire.
+Ne donnez pas de droits d'écriture publics à la nouvelle base.
+
+3. CONFIGURER LES FICHIERS
+------------------------
+Ouvrez firebase-config.js dans votre éditeur.
+Remplacez les cinq valeurs marquées REMPLACER par les valeurs publiques
+de l'application Web du NOUVEAU projet Firebase (paramètres > Général).
+La databaseURL est celle de Realtime Database, copiée à l'étape 2.
+N'y mettez ni mot de passe, ni clé privée. La configuration publique
+n'est pas ce qui autorise les écritures ; les règles de la base le font.
+
+Dans Authentication > Paramètres > Domaines autorisés, ajoutez au besoin
+djice022-hub.github.io (sans https:// ni /dj-ice).
+Si vous utilisez un domaine personnalisé, ajoutez aussi ce domaine.
+
+4. METTRE À JOUR GITHUB
+----------------------
+Décompressez l'archive. Faites une sauvegarde de votre dépôt actuel.
+Dans GitHub, vérifiez Settings > Pages pour connaître la branche et le
+dossier effectivement publiés. Le dépôt public a une branche main.
+
+Ajoutez/remplacez dans le dossier publié les fichiers suivants :
+  index.html
+  logo.webp
+  firebase-config.js (déjà configuré)
+  djice-public.js
+  admin.html
+  admin.css
+  djice-admin.js
+
+Ne supprimez pas les autres fichiers existants, notamment contrat.pdf,
+ni votre éventuel domaine personnalisé. database.rules.json est destiné
+aux règles de Firebase, pas à l'hébergement public. INSTALLATION.txt
+est ce guide et n'a pas besoin d'être publié.
+
+Validez les changements (Commit changes) et attendez la publication.
+
+5. TESTER L'ADMINISTRATION ET LA MIGRATION
+-----------------------------------------
+Sur le site, ouvrez le bouton Administration DJ ICE en bas de page.
+Entrez votre e-mail et votre mot de passe.
+Ajoutez une photo de test et un avis authentique si vous en disposez,
+puis regardez le site dans une fenêtre privée, sans être connecté.
+Vérifiez que les publications sont visibles et que la fenêtre privée
+ne peut pas accéder au tableau de bord. Supprimez la photo de test.
+
+Le calendrier ancien reste affiché publiquement avant la migration,
+mais les modifications par son ancien mot de passe HTML sont retirées.
+Dans Administration > Calendrier, cliquez sur Importer les dates
+existantes seulement après vérification. Si l'ancien calendrier est
+inaccessible, ne démarrez pas un calendrier vide si vous avez déjà
+des réservations : retrouvez vos dates et ajoutez-les manuellement.
+Une fois le nouveau calendrier activé, il est géré depuis l'espace admin.
+Les modifications de l'ancien calendrier ne seront plus reprises.
+
+Aucune photo ni aucun avis enregistré seulement dans le navigateur
+avec l'ancienne version n'est importé automatiquement. Republiez
+vos contenus réels depuis le nouvel espace administrateur.
+Respectez les autorisations de publication des photos et avis.
+
+LIMITES ET COÛTS
+----------------
+Le site utilise de petites images JPEG redimensionnées (maximum
+220 000 caractères par image, 30 photos et 100 avis prévus dans
+l'interface). Cela évite d'exiger la configuration de Cloud Storage.
+Des images volumineuses ou un trafic élevé peuvent nécessiter une
+solution de stockage dédiée. Vérifiez les quotas de votre projet Firebase.
+La connexion et les règles doivent être vérifiées sur votre nouveau
+projet ; la base n'a pas été créée ni les droits testés en production.
+
+Documentation officielle :
+https://firebase.google.com/docs/auth/web/password-auth
+https://firebase.google.com/docs/database/security
+https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site

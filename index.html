@@ -15,6 +15,7 @@
     <!-- Firebase App & Database SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="firebase-config.js"></script>
     
     <style>
 
@@ -200,13 +201,22 @@ footer .social-icons a:hover{background:var(--purple);border-color:var(--purple)
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-    </style>
+    
+.admin-link{display:inline-flex;align-items:center;gap:8px;margin-top:22px;color:var(--muted);font-size:.85rem;text-decoration:none}
+.admin-link:hover{color:var(--gold)}
+.gallery-card.public-photo{padding:0;min-height:0;background:var(--panel)}
+.public-photo img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.public-photo .gallery-copy{padding:14px 18px}
+#djice-reviews-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.cal-day.unknown{background:#211b23;color:#b9b1bd}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
 
     <header>
         <nav>
-            <div class="logo-container" id="secret-logo-trigger" title="DJ ICE">
+            <div class="logo-container" title="DJ ICE">
                 <img src="logo.webp" alt="DJ ICE - Animation & Sonorisation" class="logo-img">
             </div>
             <ul class="nav-links">
@@ -266,13 +276,8 @@ footer .social-icons a:hover{background:var(--purple);border-color:var(--purple)
         <div id="galerie" style="margin-top: 4rem;">
             <div class="section-kicker">En images</div>
             <h2 class="section-title">Un aperçu de l'univers DJ ICE</h2>
-            <p class="section-lead">Découvrez les espaces dédiés à vos futures photos de prestations et d'installations.</p>
-            <div class="gallery-grid">
-                <article class="gallery-card"><div class="gallery-art"><i class="fas fa-headphones"></i></div><div class="gallery-copy"><h3>Ambiance & animation</h3><p>Ajoutez ici une photo de DJ ICE en prestation.</p></div></article>
-                <article class="gallery-card"><div class="gallery-art"><i class="fas fa-volume-up"></i></div><div class="gallery-copy"><h3>Sonorisation</h3><p>Ajoutez ici une photo de votre installation sonore.</p></div></article>
-                <article class="gallery-card"><div class="gallery-art"><i class="fas fa-camera"></i></div><div class="gallery-copy"><h3>Photobooth & souvenirs</h3><p>Ajoutez ici une photo de votre photobooth.</p></div></article>
-            </div>
-            <p class="gallery-note">Ces visuels sont des emplacements provisoires : remplacez-les par vos propres photos pour présenter vos réalisations réelles.</p>
+            <p id="gallery-status" class="section-lead" role="status">Les photos de nos prestations seront bientôt disponibles.</p>
+            <div class="gallery-grid" id="djice-gallery-grid"></div>
         </div>
 
         <div id="materiel" style="margin-top: 4rem;">
@@ -324,11 +329,7 @@ footer .social-icons a:hover{background:var(--purple);border-color:var(--purple)
             <h2 class="section-title">📅 Planning & Disponibilités</h2>
             
             <div class="calendar-box" id="calendar-container">
-                <div id="admin-banner" class="admin-status-banner">
-                    ⚙️ MODE ADMIN ACTIF :<br>
-                    • <b>Clic Gauche</b> sur un jour = Marquer en <b>RÉSERVÉ</b> (Violet) 🟣<br>
-                    • <b>Clic Droit</b> sur un jour = Marquer en <b>DISPONIBLE</b> (Or) 🟡
-                </div>
+                <p id="calendar-status" class="section-lead" role="status">Chargement des disponibilités…</p>
 
                 <div class="calendar-header">
                     <button class="calendar-btn-nav" onclick="changeMonth(-1)"><i class="fas fa-chevron-left"></i> Précédent</button>
@@ -419,17 +420,11 @@ footer .social-icons a:hover{background:var(--purple);border-color:var(--purple)
         <div id="avis" style="margin-top: 4rem;">
             <div class="section-kicker">Votre confiance compte</div>
             <h2 class="section-title">Avis & retours clients</h2>
-            <div class="reviews-wrap">
-                <div class="review-card">
-                    <div class="review-stars">★★★★★</div>
-                    <h3>Votre expérience peut aider les prochains clients</h3>
-                    <p>Les avis authentiques de nos clients seront affichés ici. Après votre événement, partagez votre retour sur la page Facebook DJ ICE.</p>
-                    <a class="btn btn-outline" href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener"> <i class="fab fa-facebook-f"></i> Voir la page Facebook</a>
-                </div>
-            </div>
+            <div class="reviews-wrap" id="djice-reviews-wrap"></div>
+            <p id="reviews-status" class="section-lead" role="status">Les avis de nos clients seront bientôt disponibles.</p>
         </div>
 
-<div id="garanties" style="margin-top: 4rem;">
+        <div id="garanties" style="margin-top: 4rem;">
             <h2 class="section-title">🛡️ Les Garanties DJ ICE</h2>
             
             <div class="guarantees-grid">
@@ -569,164 +564,9 @@ footer .social-icons a:hover{background:var(--purple);border-color:var(--purple)
             <a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook-f"></i></a>
             <a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
         </div>
+        <a class="admin-link" href="admin.html"><i class="fas fa-lock"></i> Administration DJ ICE</a>
     </footer>
 
-    <script>
-        /* --- INITIALISATION FIREBASE --- */
-        const firebaseConfig = {
-            databaseURL: "https://dj-ice-e1ca9-default-rtdb.firebaseio.com"
-        };
-        
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        const db = firebase.database();
-        const bookedRef = db.ref('bookedDates');
-
-        let bookedDatesList = [];
-
-        // Écoute en temps réel des changements Firebase pour TOUS les visiteurs
-        bookedRef.on('value', (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                bookedDatesList = Array.isArray(data) ? data : Object.values(data);
-            } else {
-                bookedDatesList = [];
-            }
-            renderCalendar();
-        });
-
-        /* --- GESTION DU CALENDRIER ET MODE ADMIN CACHÉ --- */
-        const today = new Date();
-        let currentYear = today.getFullYear();
-        let currentMonth = today.getMonth(); // Mois en cours
-        let isAdminLoggedIn = false;
-
-        const monthNames = [
-            "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-            "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
-        ];
-
-        function renderCalendar() {
-            const monthYearTitle = document.getElementById('calendar-month-year');
-            const daysGrid = document.getElementById('calendar-days');
-            
-            monthYearTitle.innerText = `${monthNames[currentMonth]} ${currentYear}`;
-            daysGrid.innerHTML = '';
-
-            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
-            const adjustedFirstDay = (firstDayIndex === 0) ? 6 : firstDayIndex - 1;
-            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-
-            for (let i = 0; i < adjustedFirstDay; i++) {
-                const emptyCell = document.createElement('div');
-                emptyCell.className = 'cal-day empty';
-                daysGrid.appendChild(emptyCell);
-            }
-
-            for (let day = 1; day <= daysInMonth; day++) {
-                const dayCell = document.createElement('div');
-                const monthStr = String(currentMonth + 1).padStart(2, '0');
-                const dayStr = String(day).padStart(2, '0');
-                const dateKey = `${currentYear}-${monthStr}-${dayStr}`;
-
-                if (bookedDatesList.includes(dateKey)) {
-                    dayCell.className = 'cal-day booked';
-                } else {
-                    dayCell.className = 'cal-day available';
-                }
-
-                dayCell.innerText = day;
-
-                // Clic Gauche : Marquer RÉSERVÉ (Violet)
-                dayCell.addEventListener('click', (e) => {
-                    if (isAdminLoggedIn) {
-                        e.preventDefault();
-                        setDateStatus(dateKey, true);
-                    }
-                });
-
-                // Clic Droit : Marquer DISPONIBLE (Or)
-                dayCell.addEventListener('contextmenu', (e) => {
-                    if (isAdminLoggedIn) {
-                        e.preventDefault();
-                        setDateStatus(dateKey, false);
-                    }
-                });
-
-                daysGrid.appendChild(dayCell);
-            }
-        }
-
-        function setDateStatus(dateKey, isBooked) {
-            let dates = [...bookedDatesList];
-            if (isBooked) {
-                if (!dates.includes(dateKey)) dates.push(dateKey);
-            } else {
-                dates = dates.filter(d => d !== dateKey);
-            }
-            
-            // Sauvegarde globale dans Firebase en temps réel
-            bookedRef.set(dates);
-        }
-
-        function changeMonth(direction) {
-            currentMonth += direction;
-            if (currentMonth < 0) {
-                currentMonth = 11;
-                currentYear--;
-            } else if (currentMonth > 11) {
-                currentMonth = 0;
-                currentYear++;
-            }
-            renderCalendar();
-        }
-
-        // Déverrouillage Admin Secret (Triple-clic sur le Logo ou Touche 'A')
-        function triggerAdminLogin() {
-            if (!isAdminLoggedIn) {
-                const pwd = prompt("Mot de passe administrateur :");
-                if (pwd === "200023") {
-                    isAdminLoggedIn = true;
-                    document.getElementById('calendar-container').classList.add('admin-mode');
-                    document.getElementById('admin-banner').style.display = 'block';
-                    renderCalendar();
-                    document.getElementById('disponibilites').scrollIntoView({ behavior: 'smooth' });
-                } else if (pwd !== null) {
-                    alert("Mot de passe incorrect.");
-                }
-            } else {
-                isAdminLoggedIn = false;
-                document.getElementById('calendar-container').classList.remove('admin-mode');
-                document.getElementById('admin-banner').style.display = 'none';
-                renderCalendar();
-            }
-        }
-
-        // Triple-clic sur le logo
-        let clickCount = 0;
-        let clickTimer = null;
-        document.getElementById('secret-logo-trigger').addEventListener('click', () => {
-            clickCount++;
-            if (clickCount === 1) {
-                clickTimer = setTimeout(() => { clickCount = 0; }, 1000);
-            } else if (clickCount === 3) {
-                clearTimeout(clickTimer);
-                clickCount = 0;
-                triggerAdminLogin();
-            }
-        });
-
-        // Touche 'A' pour ouvrir le mot de passe admin
-        window.addEventListener('keydown', (e) => {
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-            if (e.key === 'a' || e.key === 'A') {
-                triggerAdminLogin();
-            }
-        });
-
-        renderCalendar();
-</script>
-
+    <script src="djice-public.js"></script>
 </body>
 </html>
