@@ -2,6 +2,10 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "bookedDates": {
+      ".read": true,
+      ".write": false
+    },
     "adminUid": {
       ".read": "auth != null && data.val() === auth.uid",
       ".write": false
