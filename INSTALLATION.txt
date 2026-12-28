@@ -77,3 +77,10 @@ préremplir le formulaire, sans confirmer une réservation.
 Les règles siteSettings et videos doivent être publiées dans Realtime
 Database. Elles sont lisibles par tous, mais modifiables uniquement
 par le même administrateur. Les autres règles restent inchangées.
+
+ZONE D'INTERVENTION
+-------------------
+Dans Administration > Mon site > Zone d’intervention, modifiez le
+titre, la description et les communes desservies (une par ligne).
+Cliquez sur Publier les modifications. La liste est limitée à 40
+communes, et reste vide si vous effacez tout le champ.

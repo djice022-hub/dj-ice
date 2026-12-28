@@ -18,12 +18,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"DJ ICE","url":"https://djice022-hub.github.io/dj-ice/","image":"https://djice022-hub.github.io/dj-ice/logo.webp","description":"DJ, animation musicale, sonorisation, éclairage et photobooth pour mariages, anniversaires et soirées privées.","areaServed":[{"@type":"City","name":"Douai"},{"@type":"City","name":"Courchelettes"},{"@type":"City","name":"Lambres-lez-Douai"},{"@type":"City","name":"Vitry-en-Artois"}],"sameAs":["https://www.facebook.com/profile.php?id=61585953697891","https://www.instagram.com/djice_222/"]}</script>
+  <script type="application/ld+json" id="business-schema">{"@context":"https://schema.org","@type":"LocalBusiness","name":"DJ ICE","url":"https://djice022-hub.github.io/dj-ice/","image":"https://djice022-hub.github.io/dj-ice/logo.webp","description":"DJ, animation musicale, sonorisation, éclairage et photobooth pour mariages, anniversaires et soirées privées.","areaServed":[{"@type":"City","name":"Douai"},{"@type":"City","name":"Courchelettes"},{"@type":"City","name":"Lambres-lez-Douai"},{"@type":"City","name":"Vitry-en-Artois"}],"sameAs":["https://www.facebook.com/profile.php?id=61585953697891","https://www.instagram.com/djice_222/"]}</script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script defer src="firebase-config.js"></script>
-  <script defer src="site-settings.js"></script>
-  <script defer src="djice-public.js"></script>
+  <script defer src="site-settings.js?v=zone1"></script>
+  <script defer src="djice-public.js?v=zone1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -116,8 +116,8 @@
   </section>
 
   <section id="secteur" class="section section-tint"><div class="shell area-layout">
-    <div><p class="eyebrow">Zone d'intervention</p><h2>DJ à Douai et aux alentours.</h2><p>Je me déplace directement sur le lieu de votre événement avec le matériel de sonorisation et d'éclairage nécessaire.</p></div>
-    <div class="cities" aria-label="Communes desservies"><span>Courchelettes</span><span>Férin</span><span>Douai</span><span>Corbehem</span><span>Lambres-lez-Douai</span><span>Vitry-en-Artois</span><span>Biache-Saint-Vaast</span><span>Pelves</span><span>Rœux</span></div>
+    <div><p class="eyebrow">Zone d'intervention</p><h2 id="zoneTitle">DJ à Douai et aux alentours.</h2><p id="zoneDescription">Je me déplace directement sur le lieu de votre événement avec le matériel de sonorisation et d'éclairage nécessaire.</p></div>
+    <div class="cities" id="zoneCities" aria-label="Communes desservies"><span>Courchelettes</span><span>Férin</span><span>Douai</span><span>Corbehem</span><span>Lambres-lez-Douai</span><span>Vitry-en-Artois</span><span>Biache-Saint-Vaast</span><span>Pelves</span><span>Rœux</span></div>
   </div></section>
 
   <section id="contrat" class="section shell contract"><div><p class="eyebrow">Préparer votre événement</p><h2>Contrat & planning.</h2><p>Consultez le contrat et préparez le programme de votre soirée.</p></div><div class="actions"><a class="button button-outline" href="contrat.pdf" target="_blank" rel="noopener">Voir le contrat PDF ↗</a><a class="button button-gold" href="https://djice022-hub.github.io/Planning-de-Soir-e/" target="_blank" rel="noopener">Préparer mon planning ↗</a></div></section>

@@ -125,6 +125,15 @@
       "showCalendar": {
         ".validate": "newData.isBoolean()"
       },
+      "zoneTitle": {
+        ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().length > 0"
+      },
+      "zoneDescription": {
+        ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().length > 0"
+      },
+      "zoneCities": {
+        ".validate": "newData.isString() && newData.val().length <= 1600"
+      },
       "$other": {
         ".validate": false
       }

@@ -89,13 +89,18 @@ function renderReviews(data){
 }
 function applySettings(raw){
   settings=ds.normalize(raw);
-  for(const key of ['headline','headlineAccent','subtitle','intro','name1','name2','promotion'])byId(key).textContent=settings[key];
+  for(const key of ['headline','headlineAccent','subtitle','intro','name1','name2','promotion','zoneTitle','zoneDescription'])byId(key).textContent=settings[key];
   for(const n of [1,2]){
     byId('price'+n).textContent=ds.formatPrice(settings['price'+n]);
     const list=byId('details'+n);list.replaceChildren();
     for(const text of settings['details'+n].split('\n').map(s=>s.trim()).filter(Boolean)){const li=document.createElement('li');li.textContent=text;list.append(li);}
     const option=document.querySelector('[data-option="'+n+'"]');option.textContent=settings['name'+n]+' – '+ds.formatPrice(settings['price'+n]);option.value=option.textContent;
   }
+  const cities=[...new Set(settings.zoneCities.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+  const zone=byId('zoneCities');zone.replaceChildren();
+  for(const city of cities){const span=document.createElement('span');span.textContent=city;zone.append(span);}
+  zone.hidden=!cities.length;
+  try{const script=byId('business-schema');const schema=JSON.parse(script.textContent);schema.areaServed=cities.map(name=>({'@type':'AdministrativeArea',name}));script.textContent=JSON.stringify(schema);}catch{}
   byId('promotion-box').hidden=!settings.promotion.trim();
   for(const [section,key] of Object.entries({galerie:'showGallery',avis:'showReviews',materiel:'showEquipment',styles:'showStyles',disponibilites:'showCalendar'})){
     byId(section).hidden=!settings[key];document.querySelectorAll('[data-nav-for="'+section+'"]').forEach(el=>el.hidden=!settings[key]);
