@@ -20,10 +20,12 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json" id="business-schema">{"@context":"https://schema.org","@type":"LocalBusiness","name":"DJ ICE","url":"https://djice022-hub.github.io/dj-ice/","image":"https://djice022-hub.github.io/dj-ice/logo.webp","description":"DJ, animation musicale, sonorisation, éclairage et photobooth pour mariages, anniversaires et soirées privées.","areaServed":[{"@type":"City","name":"Douai"},{"@type":"City","name":"Courchelettes"},{"@type":"City","name":"Lambres-lez-Douai"},{"@type":"City","name":"Vitry-en-Artois"}],"sameAs":["https://www.facebook.com/profile.php?id=61585953697891","https://www.instagram.com/djice_222/"]}</script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script defer src="firebase-config.js"></script>
   <script defer src="site-settings.js?v=custom3"></script>
   <script defer src="djice-public.js?v=custom3"></script>
+  <script defer src="quote-client.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -129,15 +131,18 @@
     <form action="https://formspree.io/f/mwlpoerz" method="POST" class="contact-form">
       <h3>Demande de devis</h3>
       <input type="hidden" name="_next" value="https://djice022-hub.github.io/Planning-de-Soir-e/">
-      <div class="form-grid"><label>Nom & prénom *<input type="text" id="name" name="Nom et Prénom" required placeholder="Jean Dupont" autocomplete="name"></label><label>Téléphone *<input type="tel" id="phone" name="Téléphone" required placeholder="06 12 34 56 78" autocomplete="tel"></label></div>
-      <label>Adresse e-mail *<input type="email" name="Email" id="email" required placeholder="votre@email.com" autocomplete="email"></label>
+      <div class="form-grid"><label>Nom & prénom *<input type="text" id="name" maxlength="120" name="Nom et Prénom" required placeholder="Jean Dupont" autocomplete="name"></label><label>Téléphone *<input type="tel" id="phone" maxlength="35" name="Téléphone" required placeholder="06 12 34 56 78" autocomplete="tel"></label></div>
+      <label>Adresse e-mail *<input type="email" name="Email" id="email" maxlength="254" required placeholder="votre@email.com" autocomplete="email"></label>
       
       <div class="form-grid"><label>Type d'événement<select id="evenement" name="Type d'événement"><option>Mariage</option><option>Anniversaire</option><option>Soirée Privée</option><option>Autre</option></select></label><label>Formule souhaitée<select id="formule" name="Formule"><option data-option="1" value="Formule 1 jour - 400 €">Formule 1 jour - 400 €</option><option data-option="2" value="Formule 2 jours - 800 €">Formule 2 jours - 800 €</option></select></label></div>
-      <div class="form-grid"><label>Date de l'événement *<input type="date" id="event-date" name="Date de l'événement" required></label><label>Ville / lieu de la salle<input type="text" id="location" name="Lieu de la salle" placeholder="Ex. Douai"></label></div>
+      <div class="form-grid"><label>Date de l'événement *<input type="date" id="event-date" name="Date de l'événement" required></label><label>Ville / lieu de la salle<input type="text" id="location" maxlength="240" name="Lieu de la salle" placeholder="Ex. Douai"></label></div>
       <p id="form-date-status" class="field-status" aria-live="polite" hidden></p>
-      <details class="quote-details"><summary>Informations complémentaires (facultatif)</summary><label>Adresse de facturation<textarea id="billing-address" name="Adresse de facturation" rows="2" autocomplete="street-address" placeholder="Numéro, rue, code postal, ville"></textarea></label><div class="form-grid"><label>Heure de début estimée<input type="time" id="start-time" name="Heure de début" value="19:00"></label><label>Heure de fin estimée<input type="time" id="end-time" name="Heure de fin" value="04:00"></label></div><label>Nombre d’invités<input type="number" name="Nombre d’invités" min="1" max="100000" placeholder="Ex. 80"></label></details>
-      <label>Précisions / demandes particulières<textarea id="message" name="Message et précisions" rows="4" placeholder="Nombre d'invités, ambiance musicale, besoins…"></textarea></label>
-      <p class="field-status">Les informations envoyées via Formspree servent à répondre à votre demande de devis.</p><button type="submit" class="button button-gold"><span data-copy="submitButton">Envoyer ma demande de devis</span> <span aria-hidden="true">↗</span></button>
+      <details class="quote-details"><summary>Informations complémentaires (facultatif)</summary><label>Adresse de facturation<textarea id="billing-address" maxlength="600" name="Adresse de facturation" rows="2" autocomplete="street-address" placeholder="Numéro, rue, code postal, ville"></textarea></label><div class="form-grid"><label>Heure de début estimée<input type="time" id="start-time" name="Heure de début" value="19:00"></label><label>Heure de fin estimée<input type="time" id="end-time" name="Heure de fin" value="04:00"></label></div><label>Nombre d’invités<input type="number" name="Nombre d’invités" min="1" max="100000" placeholder="Ex. 80"></label></details>
+      <label>Précisions / demandes particulières<textarea id="message" maxlength="2500" name="Message et précisions" rows="4" placeholder="Nombre d'invités, ambiance musicale, besoins…"></textarea></label>
+      <p class="field-status">Vos informations sont transmises à DJ ICE pour préparer votre devis. Elles sont conservées dans son espace privé ; un service d’envoi par e-mail reste disponible en secours.</p><button type="submit" class="button button-gold"><span data-copy="submitButton">Envoyer ma demande de devis</span> <span aria-hidden="true">↗</span></button>
+      <p class="field-status" id="quote-submit-status" role="status" aria-live="polite" hidden></p>
+      <button id="quote-email-fallback" class="button button-outline" type="button" hidden>Envoyer par e-mail (secours)</button>
+      <a id="quote-planning-link" class="button button-outline" href="https://djice022-hub.github.io/Planning-de-Soir-e/" hidden>Préparer le planning de ma soirée</a>
     </form>
   </div></section>
 <section id="legal-section" class="section shell" hidden><div class="faq-list"><details id="legal-details" hidden><summary>Mentions légales</summary><p id="legal-text" class="plain-text"></p></details><details id="privacy-details" hidden><summary>Politique de confidentialité</summary><p id="privacy-text" class="plain-text"></p></details></div></section>
