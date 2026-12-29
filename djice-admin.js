@@ -8,7 +8,7 @@ function mountPlanning(){
   if(!authorized||!auth?.currentUser||$('dashboard').hidden)return;
   const host=$('planning-host');if(host.querySelector('iframe'))return;
   const frame=document.createElement('iframe');frame.className='planning-frame';frame.title='Espace DJ — gestion des plannings';
-  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin1';host.append(frame);
+  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin2';host.append(frame);
 }
 function selectPanel(id){
   document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);
