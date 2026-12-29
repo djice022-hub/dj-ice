@@ -4,7 +4,7 @@ let app,auth,db,authorized=false,connectionReady=false,calendar=null,oldDates=nu
 let listeners=[],sessionGeneration=0,photosReady=false,reviewsReady=false,photoCount=0,reviewCount=0;
 let homePhotosReady=false,homePhotos=[];
 let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
-let planningLayoutCleanup=()=>{};
+let planningLayoutCleanup=()=>{},pendingQuotePlanning=null;
 function mountPlanning(){
   if(!authorized||!auth?.currentUser||$('dashboard').hidden)return;
   const host=$('planning-host');if(host.querySelector('iframe'))return;
@@ -36,8 +36,41 @@ function mountPlanning(){
       planningLayoutCleanup=()=>{observer.disconnect();modalObserver.disconnect();};
       fit();
     }catch{/* Preserve the normal scrollable frame if embedding cannot be measured. */}
+    flushPendingQuote();
   });
-  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin2';host.append(frame);
+  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin3';host.append(frame);
+}
+function planningBridge(){
+  try{return $('planning-host').querySelector('iframe')?.contentWindow?.DJICE_PLANNING_BRIDGE||null;}catch{return null;}
+}
+function flushPendingQuote(){
+  if(!authorized||!pendingQuotePlanning)return;
+  const bridge=planningBridge();
+  if(bridge?.queueQuote?.(pendingQuotePlanning)){pendingQuotePlanning=null;}
+}
+function openPlanningFromQuote(payload){
+  requireAdmin();pendingQuotePlanning=payload;selectPanel('planning-panel');flushPendingQuote();
+  status('Espace DJ ouvert. Connectez Google si nécessaire pour retrouver ou créer le planning.');
+  $('planning-panel').scrollIntoView({block:'start',behavior:'smooth'});
+}
+async function backupAdministration(){
+  try{
+    requireAdmin();const generation=sessionGeneration,bridge=planningBridge();
+    let planning=null;
+    if(bridge?.ready?.()){
+      if(!confirm('Télécharger une sauvegarde privée de l’administration et des plannings ? Le fichier contient les informations clients et paiements en clair. Conservez-le en sécurité.'))return;
+      planning=await bridge.backup();
+    }else{
+      if(!confirm('L’Espace DJ n’est pas connecté à Google. Télécharger seulement la sauvegarde du site, des devis, paiements et réservations ? Pour inclure les plannings, annulez et connectez Google dans Espace DJ. Le fichier contient des données clients en clair.'))return;
+    }
+    const paths=['siteSettings','photos','reviews','videos','offers','heroImages','calendar','bookedDates','quoteRequests','quoteMeta','quoteBookings','crm'];
+    const entries=await Promise.all(paths.map(async path=>[path,(await db.ref(path).once('value')).val()]));
+    if(generation!==sessionGeneration)return;
+    const payload={format:'djice-administration-backup-v1',createdAt:new Date().toISOString(),includesPlanning:!!planning,site:Object.fromEntries(entries),planning};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='DJ_ICE_sauvegarde_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status(planning?'Sauvegarde du site et des plannings téléchargée.':'Sauvegarde du site téléchargée (sans les plannings).');
+  }catch(e){showError(e);}
 }
 function selectPanel(id){
   document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);
@@ -100,7 +133,7 @@ function renderVideos(snap){const entries=sorted(snap.val());videosReady=true;vi
 function status(message){$('status').hidden=!message;$('status').textContent=message||'';}
 function showError(err){console.error(err?.code||'DJICE operation error');status("Action impossible. Vérifiez la connexion et les droits administrateur, puis réessayez.");}
 function requireAdmin(){if(!authorized||!auth?.currentUser||!connectionReady)throw Error('Not connected');}
-function detach(){planningLayoutCleanup();planningLayoutCleanup=()=>{};$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();window.DJICE_QUOTES?.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
+function detach(){pendingQuotePlanning=null;planningLayoutCleanup();planningLayoutCleanup=()=>{};$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();window.DJICE_QUOTES?.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
 function listen(ref,cb,onError=showError){ref.on('value',cb,onError);listeners.push([ref,cb]);}
 function makeRow(container,heading,detail,onDelete,image){
   const row=document.createElement('div');row.className='item';
@@ -154,7 +187,11 @@ function renderCalendar(){
   const list=$('date-list');list.replaceChildren();
   if(initialized){
     const dates=Object.keys(calendar.dates||{}).filter(k=>calendar.dates[k]===true).sort();
-    for(const d of dates)makeRow(list,d,'',()=>db.ref('calendar/dates').child(d).remove());
+    for(const d of dates){
+      const owner=window.DJICE_QUOTES?.bookingOwner?.(d);
+      if(owner){const row=document.createElement('div');row.className='item';const copy=document.createElement('div');copy.className='copy';const label=document.createElement('strong');label.textContent=d;const desc=document.createElement('p');desc.textContent='Réservation liée à une demande de devis';copy.append(label,desc);const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Gérer le devis';b.onclick=()=>window.DJICE_QUOTES?.openBooking?.(d);row.append(copy,b);list.append(row);}
+      else makeRow(list,d,'',async()=>{if((await db.ref('quoteBookings').child(d).once('value')).exists())throw Error('Date liée à un devis');await db.ref('calendar/dates').child(d).remove();});
+    }
     if(!dates.length){const p=document.createElement('p');p.textContent='Aucune date réservée.';list.append(p);}
   }
 }
@@ -187,14 +224,14 @@ async function start(){
       if(generation!==sessionGeneration)return;
       if(s.val()!==user.uid)throw Error('Not administrator');
       authorized=true;$('login').hidden=true;$('dashboard').hidden=false;status('Connexion administrateur réussie.');
-      selectPanel('settings-panel');DJICE_MANAGEMENT.connect({db,listen,requireAdmin,status,showError,selectPanel,sorted});window.DJICE_QUOTES?.connect({db,listen,requireAdmin,status,showError});
+      selectPanel('settings-panel');DJICE_MANAGEMENT.connect({db,listen,requireAdmin,status,showError,selectPanel,sorted});window.DJICE_QUOTES?.connect({db,listen,requireAdmin,status,showError,selectPanel,openPlanning:openPlanningFromQuote,backup:backupAdministration,onBookingsChanged:renderCalendar,getCalendar:()=>calendar});
       listen(db.ref('.info/connected'),s=>{connectionReady=s.val()===true;$('connection-label').textContent=connectionReady?'Connecté à Firebase':'Hors connexion — modifications indisponibles';$('connection-label').classList.toggle('online',connectionReady);});
       listen(db.ref('siteSettings'),receiveSettings,()=>{$('settings-fields').disabled=true;settingsReady=false;$('settings-info').textContent='Réglages indisponibles : vérifiez les règles Firebase.';});
       listen(db.ref('heroImages'),renderHomePhotos,()=>{homePhotosReady=false;$('home-photo-fields').disabled=true;$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Photos d’accueil indisponibles : vérifiez la connexion.';});
       listen(db.ref('videos'),renderVideos,()=>{$('video-fields').disabled=true;videosReady=false;$('videos-info').textContent='Vidéos indisponibles : vérifiez les règles Firebase.';});
       listen(db.ref('photos'),s=>publishList('photos',s));
       listen(db.ref('reviews'),s=>publishList('reviews',s));
-      listen(db.ref('calendar'),s=>{calendar=s.val();renderCalendar();});
+      listen(db.ref('calendar'),s=>{calendar=s.val();renderCalendar();window.DJICE_QUOTES?.refreshReminders?.();});
       try{
         const snap=await db.ref('bookedDates').once('value');
         if(generation===sessionGeneration){oldDates=[...new Set(Object.values(snap.val()||{}).filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))];renderCalendar();}
