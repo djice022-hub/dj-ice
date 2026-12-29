@@ -17,3 +17,19 @@
 .planning-panel{padding:0;margin:0}
 .planning-frame{border:0;border-radius:10px;height:clamp(700px,85dvh,1100px);background:#0e0e12}
 @media(max-width:600px){.planning-panel{padding:0}.planning-frame{height:clamp(630px,85dvh,900px)}}
+
+/* Private quote inbox */
+.quote-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
+.quote-metrics>div,.quote-detail{border:1px solid var(--line);border-radius:11px;background:#1a171e;padding:15px;min-width:0}
+.quote-metrics span{display:block;color:var(--muted);font-size:.77rem}
+.quote-metrics strong{display:block;font-size:1.75rem;color:var(--gold);line-height:1.25;margin-top:8px}
+.quote-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.quote-filter{margin-bottom:13px}.quote-list{display:grid;gap:8px}
+.quote-row{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#161319;color:#f8f6f7;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+.quote-row.active,.quote-row:hover{border-color:var(--gold);background:#262019}.quote-row small{display:block;font-size:.78rem;color:var(--muted);font-weight:400}
+.quote-pill{flex-shrink:0;max-width:45%;background:#272019;border:1px solid #6c5e45;color:var(--gold);border-radius:20px;padding:4px 8px;font-size:.69rem}
+.quote-empty{padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+.quote-detail h3{margin:0}.quote-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 10px;font-size:.85rem;margin:18px 0}
+.quote-fields dt{color:var(--muted)}.quote-fields dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote-detail .form-actions{gap:7px}.quote-detail .form-actions button,.quote-detail .form-actions a{font-size:.79rem}
+@media(max-width:760px){.quote-workspace{grid-template-columns:1fr}.quote-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
