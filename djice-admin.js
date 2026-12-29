@@ -53,24 +53,62 @@ function openPlanningFromQuote(payload){
   status('Espace DJ ouvert. Connectez Google si nécessaire pour retrouver ou créer le planning.');
   $('planning-panel').scrollIntoView({block:'start',behavior:'smooth'});
 }
+let autoBackupHandle=null,autoBackupTimer=null,autoBackupAt=0,autoBackupBusy=false;
+async function collectAdministrationBackup(){
+  requireAdmin();const generation=sessionGeneration,bridge=planningBridge();
+  const planning=bridge?.ready?.()?await bridge.backup():null;
+  const paths=['siteSettings','photos','reviews','videos','offers','heroImages','calendar','bookedDates','quoteRequests','quoteMeta','quoteBookings','quoteDossiers','quoteFiles','crm'];
+  const entries=await Promise.all(paths.map(async path=>[path,(await db.ref(path).once('value')).val()]));
+  if(generation!==sessionGeneration)throw Error('Session interrompue');
+  requireAdmin();
+  const payload={format:'djice-administration-backup-v1',createdAt:new Date().toISOString(),includesPlanning:!!planning,site:Object.fromEntries(entries),planning};
+  return {blob:new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),includesPlanning:!!planning,generation};
+}
 async function backupAdministration(){
   try{
-    requireAdmin();const generation=sessionGeneration,bridge=planningBridge();
-    let planning=null;
-    if(bridge?.ready?.()){
-      if(!confirm('Télécharger une sauvegarde privée de l’administration et des plannings ? Le fichier contient les informations clients et paiements en clair. Conservez-le en sécurité.'))return;
-      planning=await bridge.backup();
-    }else{
-      if(!confirm('L’Espace DJ n’est pas connecté à Google. Télécharger seulement la sauvegarde du site, des devis, paiements et réservations ? Pour inclure les plannings, annulez et connectez Google dans Espace DJ. Le fichier contient des données clients en clair.'))return;
-    }
-    const paths=['siteSettings','photos','reviews','videos','offers','heroImages','calendar','bookedDates','quoteRequests','quoteMeta','quoteBookings','crm'];
-    const entries=await Promise.all(paths.map(async path=>[path,(await db.ref(path).once('value')).val()]));
-    if(generation!==sessionGeneration)return;
-    const payload={format:'djice-administration-backup-v1',createdAt:new Date().toISOString(),includesPlanning:!!planning,site:Object.fromEntries(entries),planning};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    requireAdmin();const bridge=planningBridge();
+    const message=bridge?.ready?.()?'Télécharger une sauvegarde privée de l’administration, des documents PDF et des plannings ?':'L’Espace DJ n’est pas connecté à Google. Télécharger la sauvegarde du site, des devis, documents PDF, paiements et réservations sans les plannings ?';
+    if(!confirm(message+' Le fichier contient les informations clients en clair. Conservez-le en sécurité.'))return;
+    const {blob,includesPlanning}=await collectAdministrationBackup(),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='DJ_ICE_sauvegarde_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    status(planning?'Sauvegarde du site et des plannings téléchargée.':'Sauvegarde du site téléchargée (sans les plannings).');
+    status(includesPlanning?'Sauvegarde du site, documents et plannings téléchargée.':'Sauvegarde du site et des documents téléchargée (sans les plannings).');
   }catch(e){showError(e);}
+}
+function autoInfo(message){if($('quote-auto-info'))$('quote-auto-info').textContent=message;}
+function stopAutoBackup(){
+  clearInterval(autoBackupTimer);autoBackupTimer=null;autoBackupHandle=null;autoBackupAt=0;
+  if($('quote-auto-backup'))$('quote-auto-backup').textContent='Activer la sauvegarde automatique';
+  autoInfo('Sauvegarde automatique désactivée. Les notifications, rappels et sauvegardes automatiques nécessitent une administration ouverte.');
+}
+async function runAutoBackup(){
+  if(!autoBackupHandle||autoBackupBusy||!authorized||!connectionReady)return;
+  autoBackupBusy=true;const handle=autoBackupHandle,generation=sessionGeneration;let writer=null;
+  try{
+    autoInfo('Sauvegarde automatique en cours…');
+    const data=await collectAdministrationBackup();
+    if(handle!==autoBackupHandle||generation!==sessionGeneration)return;
+    writer=await handle.createWritable();
+    if(handle!==autoBackupHandle||generation!==sessionGeneration){await writer.abort();return;}
+    await writer.write(data.blob);
+    if(handle!==autoBackupHandle||generation!==sessionGeneration){await writer.abort();return;}
+    await writer.close();writer=null;autoBackupAt=Date.now();
+    autoInfo('Dernière sauvegarde automatique : '+new Date(autoBackupAt).toLocaleString('fr-FR')+(data.includesPlanning?' · Plannings inclus.':' · Sans les plannings (Google non connecté).')+' Répétition toutes les 24 h tant que cette session reste ouverte.');
+  }catch(e){if(writer)await writer.abort().catch(()=>{});if(handle===autoBackupHandle)autoInfo('Sauvegarde automatique non confirmée. La sauvegarde précédente est conservée ; vérifiez la connexion et les autorisations du fichier.');}
+  finally{autoBackupBusy=false;}
+}
+async function toggleAutoBackup(){
+  if(autoBackupHandle){stopAutoBackup();status('Sauvegarde automatique désactivée. Le fichier existant est conservé.');return;}
+  if(typeof window.showSaveFilePicker!=='function'){status('Sauvegarde automatique locale non prise en charge par ce navigateur. Utilisez la sauvegarde manuelle.');return;}
+  try{
+    requireAdmin();
+    if(!confirm('Choisissez un fichier local qui sera remplacé par la sauvegarde la plus récente, maintenant puis toutes les 24 heures pendant cette session. Il contiendra les données clients, paiements et documents PDF en clair. Les plannings sont inclus uniquement si Google est connecté. Choisissez un emplacement privé.'))return;
+    const generation=sessionGeneration;
+    const handle=await window.showSaveFilePicker({suggestedName:'DJ_ICE_sauvegarde_auto.json',types:[{description:'Sauvegarde DJ ICE',accept:{'application/json':['.json']}}]});
+    if(generation!==sessionGeneration)return;requireAdmin();
+    autoBackupHandle=handle;autoBackupAt=0;$('quote-auto-backup').textContent='Désactiver la sauvegarde automatique';
+    await runAutoBackup();
+    if(handle===autoBackupHandle)autoBackupTimer=setInterval(()=>{if(Date.now()-autoBackupAt>=86400000)runAutoBackup();},300000);
+  }catch(e){if(e?.name!=='AbortError')showError(e);}
 }
 function selectPanel(id){
   document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);
@@ -133,7 +171,7 @@ function renderVideos(snap){const entries=sorted(snap.val());videosReady=true;vi
 function status(message){$('status').hidden=!message;$('status').textContent=message||'';}
 function showError(err){console.error(err?.code||'DJICE operation error');status("Action impossible. Vérifiez la connexion et les droits administrateur, puis réessayez.");}
 function requireAdmin(){if(!authorized||!auth?.currentUser||!connectionReady)throw Error('Not connected');}
-function detach(){pendingQuotePlanning=null;planningLayoutCleanup();planningLayoutCleanup=()=>{};$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();window.DJICE_QUOTES?.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
+function detach(){stopAutoBackup();pendingQuotePlanning=null;planningLayoutCleanup();planningLayoutCleanup=()=>{};$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();window.DJICE_QUOTES?.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
 function listen(ref,cb,onError=showError){ref.on('value',cb,onError);listeners.push([ref,cb]);}
 function makeRow(container,heading,detail,onDelete,image){
   const row=document.createElement('div');row.className='item';
@@ -238,7 +276,7 @@ async function start(){
       }catch{if(generation===sessionGeneration){oldDates=null;renderCalendar();}}
     }catch(err){if(generation!==sessionGeneration)return;status('Accès refusé : ce compte n’est pas administrateur ou les règles Firebase ne sont pas prêtes.');await auth.signOut().catch(()=>{});}
   });
-  DJICE_MANAGEMENT.bind(bindForm,selectPanel);window.DJICE_QUOTES?.bind();
+  DJICE_MANAGEMENT.bind(bindForm,selectPanel);window.DJICE_QUOTES?.bind();$('quote-auto-backup')?.addEventListener('click',toggleAutoBackup);
   $('reset-order').addEventListener('click',()=>orderChanged(DJICE_SITE.defaults.sectionOrder.split(','),'Ordre d’origine restauré. Publiez pour appliquer.'));
   bindForm('home-photo-form',async()=>{
     if(!homePhotosReady)throw Error('Photos non chargées');
