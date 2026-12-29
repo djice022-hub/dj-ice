@@ -4,10 +4,39 @@ let app,auth,db,authorized=false,connectionReady=false,calendar=null,oldDates=nu
 let listeners=[],sessionGeneration=0,photosReady=false,reviewsReady=false,photoCount=0,reviewCount=0;
 let homePhotosReady=false,homePhotos=[];
 let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
+let planningLayoutCleanup=()=>{};
 function mountPlanning(){
   if(!authorized||!auth?.currentUser||$('dashboard').hidden)return;
   const host=$('planning-host');if(host.querySelector('iframe'))return;
   const frame=document.createElement('iframe');frame.className='planning-frame';frame.title='Espace DJ — gestion des plannings';
+  frame.addEventListener('load',()=>{
+    planningLayoutCleanup();planningLayoutCleanup=()=>{};
+    if(!frame.isConnected)return;
+    try{
+      const doc=frame.contentDocument,shell=doc?.querySelector('main.shell');
+      if(!shell||!doc.body.classList.contains('embedded-dj'))return;
+      // Let the administration page scroll naturally instead of the iframe.
+      const fit=()=>{
+        if(!frame.isConnected||!frame.getClientRects().length)return;
+        const height=Math.ceil(shell.getBoundingClientRect().height)+2;
+        if(height>2&&frame.style.height!==height+'px')frame.style.height=height+'px';
+      };
+      const observer=new ResizeObserver(fit);observer.observe(shell);
+      const dialogs=Array.from(doc.querySelectorAll('dialog'));
+      const modalObserver=new MutationObserver(records=>{
+        for(const record of records){
+          const dialog=record.target;
+          if(dialog.open){
+            dialog.style.maxHeight=Math.floor(window.innerHeight*.88)+'px';
+            requestAnimationFrame(()=>{if(dialog.open&&frame.isConnected)dialog.scrollIntoView({block:'center',inline:'nearest'});});
+          }
+        }
+      });
+      dialogs.forEach(dialog=>modalObserver.observe(dialog,{attributes:true,attributeFilter:['open']}));
+      planningLayoutCleanup=()=>{observer.disconnect();modalObserver.disconnect();};
+      fit();
+    }catch{/* Preserve the normal scrollable frame if embedding cannot be measured. */}
+  });
   frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin2';host.append(frame);
 }
 function selectPanel(id){
@@ -71,7 +100,7 @@ function renderVideos(snap){const entries=sorted(snap.val());videosReady=true;vi
 function status(message){$('status').hidden=!message;$('status').textContent=message||'';}
 function showError(err){console.error(err?.code||'DJICE operation error');status("Action impossible. Vérifiez la connexion et les droits administrateur, puis réessayez.");}
 function requireAdmin(){if(!authorized||!auth?.currentUser||!connectionReady)throw Error('Not connected');}
-function detach(){$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
+function detach(){planningLayoutCleanup();planningLayoutCleanup=()=>{};$('planning-host').replaceChildren();DJICE_MANAGEMENT.detach();homePhotosReady=false;homePhotos=[];$('home-photo-fields').disabled=true;$('home-photo-form').reset();$('home-photo-list').replaceChildren();$('home-photo-info').textContent='Chargement…';for(const [r,cb] of listeners)r.off('value',cb);listeners=[];authorized=false;connectionReady=false;photosReady=reviewsReady=videosReady=settingsReady=false;settingsDirty=false;settingsSaving=false;settingsSaved={...DJICE_SITE.defaults};$('settings-fields').disabled=true;$('video-fields').disabled=true;calendar=null;oldDates=null;$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['photo-list','review-list','date-list','video-list'])$(id).replaceChildren();}
 function listen(ref,cb,onError=showError){ref.on('value',cb,onError);listeners.push([ref,cb]);}
 function makeRow(container,heading,detail,onDelete,image){
   const row=document.createElement('div');row.className='item';
