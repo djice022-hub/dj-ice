@@ -20,8 +20,8 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   document.title='DJ ICE Notifications';
 }
 </script>
-<link rel="stylesheet" href="style.css?v=7">
-<script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script src="app.js?v=5" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
@@ -45,6 +45,21 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
       <p class="nav-caption">ANIMATIONS</p>
       <div id="animation-apps" class="nav-list"></div>
     </section>
+    <details id="launcher-game-controls" class="game-controls" hidden>
+      <summary>Commandes des jeux</summary>
+      <div class="game-command-list">
+        <button type="button" data-game-command="public">Écran public</button>
+        <button type="button" data-game-command="waiting">Écran d’attente</button>
+        <button type="button" data-game-command="fullscreen">Plein écran</button>
+        <button type="button" data-game-command="questions">Questions</button>
+        <button type="button" data-game-command="teams">Équipes</button>
+        <button type="button" data-game-command="settings">Réglages</button>
+        <div id="game-master-tools" hidden>
+          <button type="button" data-game-command="rename">Renommer le Master Quiz</button>
+          <button type="button" data-game-command="effects">Effets du Master Quiz</button>
+        </div>
+      </div>
+    </details>
     <p id="empty" class="nav-empty" role="status" hidden>Aucune application trouvée.</p>
     <noscript><ul class="noscript"><li><a href="../admin.html">Administration DJ ICE</a></li><li><a href="../">Site internet</a></li><li><a href="../../Planning-de-Soir-e/">Planning de soirée</a></li><li><a href="../../photobooth-dj-ice/">Photobooth</a></li><li><a href="../../karaok-dj-ice/game-center/">Game Center</a></li></ul></noscript>
   </nav>
@@ -52,7 +67,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.8</p>
+    <p class="version">DJ ICE · Launcher 1.9</p>
   </div>
 </aside>
 <main class="admin-workspace" id="main-workspace" aria-label="Administration DJ ICE">

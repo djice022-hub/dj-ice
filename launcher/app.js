@@ -47,6 +47,27 @@ const labels={management:'Gestion',animation:'Animations'};
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
+const gameControls=document.getElementById('launcher-game-controls');
+if(gameControls)document.documentElement.classList.add('launcher-game-commands');
+function refreshGameControls(){
+  if(!gameControls)return;
+  try{
+    const bridge=gameFrame.contentWindow?.DJICEGameCenter;
+    const available=gameReady&&typeof bridge?.command==='function'&&typeof bridge?.getControls==='function';
+    gameControls.hidden=selected==='admin'||!available;
+    if(!available)return;
+    const state=bridge.getControls();
+    gameControls.querySelector('[data-game-command="waiting"]').textContent=state.waiting?'Diffuser le jeu':'Écran d’attente';
+    document.getElementById('game-master-tools').hidden=state.game!=='master-quiz';
+    const effects=gameControls.querySelector('[data-game-command="effects"]');
+    if(state.masterEffects===null)effects.removeAttribute('aria-pressed');else effects.setAttribute('aria-pressed',String(state.masterEffects));
+  }catch{gameControls.hidden=true;}
+}
+gameControls?.addEventListener('click',e=>{
+  const button=e.target.closest('[data-game-command]');
+  if(!button||selected==='admin'||!gameReady)return;
+  try{gameFrame.contentWindow?.DJICEGameCenter?.command(button.dataset.gameCommand);refreshGameControls();}catch{}
+});
 // One persistent Game Center frame drives every game and its existing public-screen synchronization.
 const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
 const inWorkspace=id=>id==='admin'||Object.hasOwn(gameKeys,id);
@@ -70,17 +91,18 @@ function selectWorkspace(id){
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':'DJ ICE Game Center');
   if(!isAdmin){
     nextGame=id;
-    if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=launcher18';}
+    if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=launcher20';}
     else applyGameSelection();
   }
-  render();
+  refreshGameControls();render();
 }
-gameFrame.addEventListener('load',()=>{if(gameStarted){gameReady=true;applyGameSelection();}});
+gameFrame.addEventListener('load',()=>{if(gameStarted){gameReady=true;applyGameSelection();refreshGameControls();}});
 window.addEventListener('message',e=>{
   if(!gameReady||e.origin!==location.origin||e.source!==gameFrame.contentWindow||e.data?.type!=='DJICE_LAUNCHER_GAME')return;
   const key=e.data.game;if(key!==null&&!Object.values(gameKeys).includes(key))return;
   nextGame=gameId(key);
   if(selected!=='admin'&&selected!==nextGame){selected=nextGame;render();}
+  refreshGameControls();
 });
 
 function remember(id){if(apps.some(a=>a.id===id))write('last',id);}
