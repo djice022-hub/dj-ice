@@ -34,7 +34,7 @@ const apps=[
  {id:'admin',name:'Administration DJ ICE',category:'management',desc:'Gérer les devis, réservations, plannings et contenus du site.',url:root+'dj-ice/admin.html',icon:'admin',accent:'#e9c780'},
  {id:'website',name:'Site internet',category:'management',desc:'Ouvrir ton site vitrine et vérifier ce que voient tes clients.',url:root+'dj-ice/',icon:'globe',accent:'#c9b6eb'},
  {id:'planning',name:'Planning de soirée',category:'management',desc:'Préparer le déroulement et les moments importants des événements.',url:root+'Planning-de-Soir-e/',icon:'calendar',accent:'#9bcfaf'},
- {id:'photobooth',name:'Photobooth',category:'animation',desc:'Lancer la borne photo et retrouver les réglages de la prestation.',url:root+'photobooth-dj-ice/',icon:'camera',accent:'#e4a5c7'},
+ {id:'photobooth',name:'Photobooth',category:'animation',desc:'Gérer les événements, les photos et ouvrir l’écran des invités.',url:new URL('../../photobooth-dj-ice/?launcher=1',location.href).href,icon:'camera',accent:'#e4a5c7'},
  {id:'gamecenter',name:'Game Center',category:'animation',desc:'Piloter tes jeux, régies et écrans publics depuis un seul endroit.',url:center,icon:'game',accent:'#ebc47c'},
  {id:'karaoke',name:'Karaoké',category:'animation',desc:'Ouvrir la régie karaoké et gérer les inscriptions.',url:karaoke+'?regie=1',icon:'mic',accent:'#efad94'},
  {id:'master',name:'Le Master Quiz',category:'animation',desc:'Questions, buzzers, scores et grande finale.',url:center+'master-quiz/?from=game-center#host-window',icon:'quiz',accent:'#a6badf'},
@@ -51,6 +51,7 @@ const labels={management:'Gestion',animation:'Animations'};
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
+const boothFrame=document.getElementById('booth-workspace-frame');
 const gameControls=document.getElementById('launcher-game-controls');
 const sidebarToggle=document.getElementById('sidebar-toggle'),sidebarSearch=document.getElementById('sidebar-search'),gameControlsSummary=document.getElementById('game-controls-summary');
 const sidebarViewport=window.matchMedia('(min-width: 481px)');
@@ -87,7 +88,7 @@ function refreshGameControls(){
   try{
     const bridge=gameFrame.contentWindow?.DJICEGameCenter;
     const available=gameReady&&typeof bridge?.command==='function'&&typeof bridge?.getControls==='function';
-    gameControls.hidden=selected==='admin'||!available;
+    gameControls.hidden=!Object.hasOwn(gameKeys,selected)||!available;
     if(!available)return;
     const state=bridge.getControls();
     gameControls.querySelector('[data-game-command="waiting"]').textContent=state.waiting?'Diffuser le jeu':'Écran d’attente';
@@ -98,13 +99,13 @@ function refreshGameControls(){
 }
 gameControls?.addEventListener('click',e=>{
   const button=e.target.closest('[data-game-command]');
-  if(!button||selected==='admin'||!gameReady)return;
+  if(!button||!Object.hasOwn(gameKeys,selected)||!gameReady)return;
   try{gameFrame.contentWindow?.DJICEGameCenter?.command(button.dataset.gameCommand);refreshGameControls();}catch{}
 });
 // One persistent Game Center frame drives every game and its existing public-screen synchronization.
 const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
-const inWorkspace=id=>id==='admin'||Object.hasOwn(gameKeys,id);
-let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false;
+const inWorkspace=id=>id==='admin'||id==='photobooth'||Object.hasOwn(gameKeys,id);
+let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false,boothStarted=false;
 function gameId(key){return Object.keys(gameKeys).find(id=>gameKeys[id]===key)||'gamecenter';}
 function applyGameSelection(){
   if(!gameReady)return;
@@ -119,10 +120,14 @@ function applyGameSelection(){
 }
 function selectWorkspace(id){
   selected=id;
-  const isAdmin=id==='admin';
-  frame.hidden=!isAdmin;gameFrame.hidden=isAdmin;workspaceBar.hidden=!isAdmin;
-  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':'DJ ICE Game Center');
-  if(!isAdmin){
+  const isAdmin=id==='admin',isBooth=id==='photobooth',isGame=Object.hasOwn(gameKeys,id);
+  frame.hidden=!isAdmin;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
+  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isBooth?'Administration Photobooth':'DJ ICE Game Center');
+  if(isBooth){
+    if(!boothStarted){boothStarted=true;boothFrame.src=apps.find(a=>a.id==='photobooth').url+'&v=launcher21';}
+    if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
+  }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
+  if(isGame){
     nextGame=id;
     if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=launcher20';}
     else applyGameSelection();
@@ -134,7 +139,7 @@ window.addEventListener('message',e=>{
   if(!gameReady||e.origin!==location.origin||e.source!==gameFrame.contentWindow||e.data?.type!=='DJICE_LAUNCHER_GAME')return;
   const key=e.data.game;if(key!==null&&!Object.values(gameKeys).includes(key))return;
   nextGame=gameId(key);
-  if(selected!=='admin'&&selected!==nextGame){selected=nextGame;render();}
+  if(Object.hasOwn(gameKeys,selected)&&selected!==nextGame){selected=nextGame;render();}
   refreshGameControls();
 });
 
@@ -146,7 +151,7 @@ function render(){
   apps.filter(item=>!q||normalized(item.name+' '+item.desc+' '+labels[item.category]).includes(q)).forEach(item=>{
     count++;
     const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
-    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.url;link.dataset.open=item.id;
+    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.id==='photobooth'?'#photobooth':item.url;link.dataset.open=item.id;
     link.title=item.name+" — "+item.desc;
     if(inWorkspace(item.id)){
       link.setAttribute('aria-label',item.name);
@@ -200,9 +205,12 @@ install.addEventListener('click',async()=>{if(prompt){const event=prompt;prompt=
 document.getElementById('close-dialog').onclick=document.getElementById('dialog-ok').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
+if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth')selectWorkspace('photobooth');
+window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');});
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
 })();
+
 
 
 
