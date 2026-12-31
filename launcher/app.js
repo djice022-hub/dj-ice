@@ -1,6 +1,10 @@
 'use strict';
 (()=>{
 const icons={
+ 'panel-close':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/>',
+ 'panel-open':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11 3 3-3 3"/>',
+ sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#17151b"/><circle cx="16" cy="12" r="2" fill="#17151b"/><circle cx="10" cy="18" r="2" fill="#17151b"/>',
+ 'chevron-down':'<path d="m6 9 6 6 6-6"/>',
  external:'<path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/>',
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -48,6 +52,35 @@ const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLo
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
 const gameControls=document.getElementById('launcher-game-controls');
+const sidebarToggle=document.getElementById('sidebar-toggle'),sidebarSearch=document.getElementById('sidebar-search'),gameControlsSummary=document.getElementById('game-controls-summary');
+const sidebarViewport=window.matchMedia('(min-width: 481px)');
+let sidebarCollapsed=false;
+const compactSidebar=()=>sidebarCollapsed&&sidebarViewport.matches;
+function setSidebarCollapsed(value,persist=true){
+  if(window.DJICE_NOTIFICATIONS_ONLY||!sidebarToggle)return;
+  sidebarCollapsed=!!value;
+  document.documentElement.classList.toggle('sidebar-collapsed',sidebarCollapsed);
+  const label=sidebarCollapsed?'Déployer le menu latéral':'Réduire le menu latéral';
+  sidebarToggle.setAttribute('aria-expanded',String(!sidebarCollapsed));
+  sidebarToggle.setAttribute('aria-label',label);
+  sidebarToggle.title=label;
+  sidebarToggle.innerHTML=svg(sidebarCollapsed?'panel-open':'panel-close');
+  if(sidebarCollapsed){
+    // Show every application in the narrow rail, regardless of the previous filter.
+    if(search.value){search.value='';render();}
+    if(gameControls)gameControls.open=false;
+  }
+  if(persist)write('sidebar-collapsed',sidebarCollapsed);
+}
+if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY){
+  sidebarToggle.hidden=false;
+  sidebarToggle.addEventListener('click',()=>setSidebarCollapsed(!sidebarCollapsed));
+  sidebarSearch?.addEventListener('click',()=>{setSidebarCollapsed(false);search.focus();});
+  gameControlsSummary?.addEventListener('click',e=>{
+    if(!compactSidebar())return;
+    e.preventDefault();setSidebarCollapsed(false);gameControls.open=true;gameControlsSummary.focus();
+  });
+}
 if(gameControls)document.documentElement.classList.add('launcher-game-commands');
 function refreshGameControls(){
   if(!gameControls)return;
@@ -114,8 +147,9 @@ function render(){
     count++;
     const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
     const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.url;link.dataset.open=item.id;
-    link.title=item.desc;
+    link.title=item.name+" — "+item.desc;
     if(inWorkspace(item.id)){
+      link.setAttribute('aria-label',item.name);
       if(item.id===selected){link.classList.add('active');link.setAttribute('aria-current','page');}
     }else{link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir '+item.name+' dans un nouvel onglet');}
     const icon=document.createElement('span');icon.className='nav-icon';icon.innerHTML=svg(item.icon);
@@ -141,7 +175,12 @@ document.addEventListener('click',e=>{
   }
 });
 search.addEventListener('input',render);
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable){e.preventDefault();search.focus()}else if(e.key==='Escape'&&document.activeElement===search){search.value='';render()}});
+document.addEventListener('keydown',e=>{
+  if(window.DJICE_NOTIFICATIONS_ONLY)return;
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable){
+    e.preventDefault();if(compactSidebar())setSidebarCollapsed(false);search.focus();
+  }else if(e.key==='Escape'&&document.activeElement===search){search.value='';render()}
+});
 let frameLoaded=false;
 if(!window.DJICE_NOTIFICATIONS_ONLY){
   frame.addEventListener('load',()=>{
@@ -150,7 +189,7 @@ if(!window.DJICE_NOTIFICATIONS_ONLY){
   });
   frame.src='../admin.html?launcher=1';
 }
-function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
+function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
 let prompt=null;const install=document.getElementById('install'),dialog=document.getElementById('install-dialog');
 function installed(){return window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: window-controls-overlay)').matches}
@@ -161,6 +200,7 @@ install.addEventListener('click',async()=>{if(prompt){const event=prompt;prompt=
 document.getElementById('close-dialog').onclick=document.getElementById('dialog-ok').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
+if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
 })();
 

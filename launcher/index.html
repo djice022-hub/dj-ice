@@ -20,20 +20,24 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   document.title='DJ ICE Notifications';
 }
 </script>
-<link rel="stylesheet" href="style.css?v=8">
-<script src="app.js?v=5" defer></script>
+<link rel="stylesheet" href="style.css?v=9">
+<script src="app.js?v=6" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
 </head>
 <body>
 <div class="shell workspace-shell">
-<aside class="sidebar">
+<aside class="sidebar" id="launcher-sidebar">
+  <div class="sidebar-heading">
   <a class="brand" href="./" aria-label="DJ ICE Launcher, accueil">
     <img src="icon-192.png" alt="Logo DJ ICE" width="56" height="56">
     <div><strong>DJ ICE</strong><span>LAUNCHER</span></div>
   </a>
+  <button type="button" class="sidebar-icon-button sidebar-toggle" id="sidebar-toggle" aria-label="Réduire le menu latéral" aria-expanded="true" aria-controls="launcher-sidebar" title="Réduire le menu latéral" hidden><span data-icon="panel-close" aria-hidden="true"></span></button>
+  </div>
   <div class="sidebar-tools">
+    <button type="button" id="sidebar-search" class="sidebar-icon-button sidebar-search-shortcut" aria-label="Rechercher une application" title="Rechercher une application"><span data-icon="search" aria-hidden="true"></span></button>
     <label class="search"><span data-icon="search" aria-hidden="true"></span><input id="search" type="search" placeholder="Rechercher une application" aria-label="Rechercher une application" autocomplete="off"></label>
   </div>
   <nav class="application-nav" aria-label="Toutes les applications">
@@ -46,7 +50,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
       <div id="animation-apps" class="nav-list"></div>
     </section>
     <details id="launcher-game-controls" class="game-controls" hidden>
-      <summary>Commandes des jeux</summary>
+      <summary id="game-controls-summary" aria-label="Commandes des jeux" title="Commandes des jeux"><span class="nav-icon game-summary-icon" data-icon="sliders" aria-hidden="true"></span><span class="game-summary-label">Commandes des jeux</span><span class="game-summary-chevron" data-icon="chevron-down" aria-hidden="true"></span></summary>
       <div class="game-command-list">
         <button type="button" data-game-command="public">Écran public</button>
         <button type="button" data-game-command="waiting">Écran d’attente</button>
@@ -65,9 +69,9 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   </nav>
   <div class="sidebar-bottom">
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
-    <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
-    <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.9</p>
+    <button id="notify-open" class="install-button notification-button" type="button" aria-label="Notifications" title="Notifications"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
+    <button id="install" class="install-button" type="button" aria-label="Installer l’application" title="Installer l’application"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
+    <p class="version">DJ ICE · Launcher 2.0</p>
   </div>
 </aside>
 <main class="admin-workspace" id="main-workspace" aria-label="Administration DJ ICE">
