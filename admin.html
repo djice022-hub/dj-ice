@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#09090b"><title>Administration | DJ ICE</title>
-<link rel="icon" href="logo.webp"><link rel="stylesheet" href="admin.css?v=unified1">
-<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script><script defer src="firebase-config.js"></script><script defer src="site-settings.js?v=custom3"></script><script defer src="djice-management.js?v=simple2"></script><script defer src="quote-dossiers.js?v=1"></script><script defer src="quote-dossiers-workflow.js?v=categories2"></script><script defer src="planning-inbox-admin.js?v=1"></script><script defer src="djice-admin.js?v=unified1"></script>
+<link rel="icon" href="logo.webp"><link rel="stylesheet" href="admin.css?v=unified2">
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script><script defer src="firebase-config.js"></script><script defer src="site-settings.js?v=custom3"></script><script defer src="djice-management.js?v=simple2"></script><script defer src="quote-dossiers.js?v=1"></script><script defer src="quote-dossiers-workflow.js?v=categories2"></script><script defer src="planning-inbox-admin.js?v=1"></script><script defer src="planning-service-admin.js?v=1"></script><script defer src="djice-admin.js?v=unified2"></script>
 </head><body>
 <header><a class="brand" href="index.html"><img src="logo.webp" alt="DJ ICE" width="65" height="65"></a><a href="index.html">← Retour au site</a></header>
 <main><div class="intro"><p class="eyebrow">ESPACE PRIVÉ</p><h1>Administration DJ ICE</h1><p>Modifiez votre site, vos publications et vos réservations depuis un seul endroit.</p></div>
@@ -31,7 +31,7 @@
       <div id="planning-inbox-detail" class="quote-detail"></div>
     </div>
   </div>
-  <details id="planning-advanced" class="panel planning-advanced"><summary>Gestion avancée des événements (connexion Google DJ ICE)</summary><div id="planning-host"></div></details>
+  <details id="planning-advanced" class="panel planning-advanced"><summary>Gérer mes événements</summary><p id="planning-service-state" class="info" role="status">Synchronisation privée des dossiers…</p><div id="planning-host"></div></details>
 </section>
 <section class="panel view-panel" id="quotes-panel" hidden>
 <h2>Demandes de devis</h2><p id="quote-info" class="info" role="status">Connexion requise.</p><div class="form-actions"><button type="button" class="secondary" id="quote-notify">Activer les notifications</button><button type="button" class="secondary" id="quote-backup">Sauvegarder l’administration</button><button type="button" class="secondary" id="quote-auto-backup">Activer la sauvegarde automatique</button></div><p class="small" id="quote-auto-info" role="status">Sauvegarde automatique désactivée. Les notifications, rappels et sauvegardes automatiques nécessitent une administration ouverte.</p>
