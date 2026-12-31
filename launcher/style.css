@@ -36,3 +36,25 @@ main{width:100%;max-width:1510px;margin:0 auto;padding:36px 40px 24px;min-width:
 .notification-settings .notification-form .primary-btn{min-height:44px;width:100%}
 .notification-settings .notification-help{margin:12px 0 0;color:var(--muted);line-height:1.5}
 @media(min-width:650px){.notifications-only .notification-mobile{padding-top:64px}}
+
+/* Private mobile inbox — no customer data is displayed before authentication. */
+.notifications-only .notification-mobile{max-width:560px;padding-top:max(22px,env(safe-area-inset-top))}
+.notification-mobile-header{margin-bottom:20px}.inbox-subtitle{color:var(--muted);font-size:13px;margin:6px 0 0}
+#mobile-inbox{margin-bottom:22px}
+.inbox-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.inbox-tab{min-height:82px;padding:13px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--white);font:inherit;font-weight:750;cursor:pointer}
+.inbox-tab strong{font-size:25px;line-height:1;color:var(--gold)}.inbox-tab.active{border-color:var(--gold);background:#30271e}
+.inbox-filters{display:grid;gap:7px;margin:0 0 13px}.inbox-label{font-size:12px;color:var(--muted);font-weight:750}
+.inbox-filters select,.inbox-filters input{min-height:45px;padding:10px 12px;border:1px solid #554b60;border-radius:10px;background:#17141d;color:var(--white);font:inherit;width:100%;margin-bottom:6px}
+.inbox-status{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.55;padding:12px 14px;margin-bottom:10px}
+.inbox-auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.inbox-auth-actions button{min-height:44px;justify-content:center;flex:1}
+.inbox-list{display:grid;gap:10px}.inbox-card{border:1px solid var(--line);background:var(--panel);border-radius:13px;overflow:hidden}
+.inbox-card summary{cursor:pointer;list-style:none;padding:15px;display:grid;gap:8px;min-height:76px}.inbox-card summary::-webkit-details-marker{display:none}.inbox-card summary:after{content:'Voir le dossier +';color:var(--gold);font-size:12px;font-weight:750}.inbox-card[open] summary:after{content:'Fermer le dossier −'}
+.inbox-card[open] summary{border-bottom:1px solid var(--line)}.inbox-card-title{font-size:16px;overflow-wrap:anywhere;line-height:1.25;color:var(--white)}.inbox-card-meta{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.inbox-card-badges{display:flex;gap:6px;flex-wrap:wrap}.inbox-pill{background:#30271e;color:var(--gold);padding:4px 8px;border-radius:7px;font-size:11px;font-weight:750}.inbox-pill.state{background:#282331;color:#e3cce9}
+.inbox-card-body{padding:14px}.inbox-fields{margin:0;display:grid;gap:4px}.inbox-fields dt{color:var(--muted);font-size:11px;font-weight:800}.inbox-fields dd{margin:0 0 10px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.5}
+.inbox-card-body h3{margin:12px 0;font-size:16px;color:var(--gold)}.inbox-step{border-left:2px solid #bca06e;padding:5px 0 8px 11px;margin:0 0 10px}.inbox-step strong,.inbox-step span{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.inbox-step span{font-size:12px;color:var(--muted);margin:4px 0}
+.notification-form .inbox-remember{display:flex;gap:8px;align-items:center;font-size:12px}.notification-form .inbox-remember input{width:18px;height:18px;accent-color:#e9c780;flex-shrink:0}.inbox-remember{display:none}.notifications-only .notification-form .inbox-remember{display:flex}
+#mobile-inbox [hidden],#notify-panel [hidden]{display:none!important}
+
+.inbox-google-remember{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:12px;color:var(--muted)}.inbox-google-remember input{width:18px;height:18px;accent-color:#e9c780}

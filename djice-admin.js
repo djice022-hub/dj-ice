@@ -38,7 +38,7 @@ function mountPlanning(){
     }catch{/* Preserve the normal scrollable frame if embedding cannot be measured. */}
     flushPendingQuote();
   });
-  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=admin3';host.append(frame);
+  frame.src='../Planning-de-Soir-e/?mode=dj&embed=1&v=categories2';host.append(frame);
 }
 function planningBridge(){
   try{return $('planning-host').querySelector('iframe')?.contentWindow?.DJICE_PLANNING_BRIDGE||null;}catch{return null;}

@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-launcher-v5';
-const ASSETS=['./','./index.html','./style.css?v=4','./app.js?v=2','./notifications.js?v=3','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v6';
+const ASSETS=['./','./index.html','./style.css?v=5','./app.js?v=2','./notifications.js?v=4','./inbox.js?v=1','./planning-config.js?v=1','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
@@ -33,8 +33,10 @@ self.addEventListener('notificationclick',event=>{
   event.stopImmediatePropagation();
   event.notification.close();
   const mobile=/Android|iPhone|iPod/i.test(self.navigator.userAgent)||self.navigator.userAgentData?.mobile===true;
-  const url=mobile||event.notification.data.kind==='test'?new URL('./',root).href:new URL('../admin.html',root).href;
-  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>{const current=new URL(c.url),target=new URL(url);return current.origin===target.origin&&(current.pathname===target.pathname||target.pathname===root.pathname&&current.pathname===root.pathname+'index.html');});if(match){await match.focus();return;}await clients.openWindow(url);})());
+  const kind=event.notification.data.kind;
+  const target=mobile||kind==='test'?new URL('./',root):new URL('../admin.html',root);
+  if(mobile){target.searchParams.set('mode','notifications');if(kind!=='test')target.searchParams.set('inbox',kind);}
+  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>{const current=new URL(c.url);return current.origin===target.origin&&(current.pathname===target.pathname||target.pathname===root.pathname&&current.pathname===root.pathname+'index.html');});if(match){await match.focus();if(mobile&&kind!=='test')match.postMessage({type:'DJICE_OPEN_INBOX',kind});return;}await clients.openWindow(target.href);})());
 });
 try{
   importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');

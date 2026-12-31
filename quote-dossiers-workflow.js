@@ -8,6 +8,7 @@ window.DJICE_QUOTES=(()=>{
   const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('/'):'—';
   const dateReceived=value=>Number.isFinite(value)?new Date(value).toLocaleString('fr-FR'):'—';
   const normalized=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const category=value=>{const s=normalized(value).trim();return s.includes('mariage')?'mariage':s.includes('anniversaire')?'anniversaire':s==='prive'||s.includes('soiree prive')?'prive':'autre';};
   const dayKey=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const dayNumber=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?Date.parse(value+'T00:00:00Z')/864e5:NaN;
   const toDay=n=>new Date(n*864e5).toISOString().slice(0,10);
@@ -42,7 +43,7 @@ window.DJICE_QUOTES=(()=>{
     const imminent=upcoming.filter(r=>r.days<=1).length+manual.filter(d=>dayNumber(d)-now<=1).length;
     if(imminent&&notified&&lastReminderDay!==dayKey()&&typeof Notification!=='undefined'&&Notification.permission==='granted'){lastReminderDay=dayKey();try{new Notification('DJ ICE — Rappel',{body:imminent+' prestation(s) ou date(s) réservée(s) aujourd’hui ou demain. Consultez votre administration.',icon:'logo.webp'});}catch{}}
     if(!upcoming.length&&!manual.length){out.append(text('p','Aucune date réservée dans les 14 prochains jours.','quote-empty'));return;}
-    for(const r of upcoming){const b=button('', 'quote-row',()=>{$('quote-filter').value='';$('quote-search').value='';selected=r.id;render();$('quote-detail').scrollIntoView({block:'start'});});const copy=text('div','');copy.append(text('strong',r.v.name),text('small',date(r.event)+' · '+(r.v.place||r.v.eventType)));const p=payment(r.id);if(p.total>p.received)copy.append(text('small','Reste à encaisser : '+euros(p.total-p.received)));b.append(copy,text('span',r.days===0?'Aujourd’hui':r.days===1?'Demain':'Dans '+r.days+' jours','quote-pill'));out.append(b);}
+    for(const r of upcoming){const b=button('', 'quote-row',()=>{$('quote-filter').value='';$('quote-category').value='';$('quote-search').value='';selected=r.id;render();$('quote-detail').scrollIntoView({block:'start'});});const copy=text('div','');copy.append(text('strong',r.v.name),text('small',date(r.event)+' · '+(r.v.place||r.v.eventType)));const p=payment(r.id);if(p.total>p.received)copy.append(text('small','Reste à encaisser : '+euros(p.total-p.received)));b.append(copy,text('span',r.days===0?'Aujourd’hui':r.days===1?'Demain':'Dans '+r.days+' jours','quote-pill'));out.append(b);}
     for(const d of manual){const b=button('', 'quote-row',()=>hooks.selectPanel('calendar-panel'));const copy=text('div','');copy.append(text('strong','Date réservée'),text('small',date(d)+' · Calendrier'));const days=dayNumber(d)-now;b.append(copy,text('span',days===0?'Aujourd’hui':days===1?'Demain':'Dans '+days+' jours','quote-pill'));out.append(b);}
   }
   function paymentEditor(id){
@@ -104,13 +105,14 @@ window.DJICE_QUOTES=(()=>{
   function render(){
     const list=$('quote-list'),detail=$('quote-detail');list.replaceChildren();detail.replaceChildren();
     const count=items.filter(([,v])=>v.status==='nouveau').length;
+    for(const o of $('quote-category').options){const label=({mariage:'Mariages',anniversaire:'Anniversaires',prive:'Soirées privées',autre:'Autres'})[o.value]||'Tous les événements';o.textContent=label+(ready?' ('+items.filter(([,v])=>!o.value||category(v.eventType)===o.value).length+')':'');}
     $('quote-tab-count').textContent=ready&&count?' · '+count:'';
     for(const s of Object.keys(statuses))$('quote-count-'+s).textContent=ready?items.filter(([,v])=>v.status===s).length:'—';
     $('quote-payment-total').textContent=metaReady&&ready?euros(items.filter(([,v])=>v.status==='accepte').reduce((n,[id])=>n+Math.max(0,payment(id).total-payment(id).received),0)):'—';
     reminders();
     if(!ready){detail.append(text('p','Les demandes apparaîtront après connexion.'));return;}
-    const filter=$('quote-filter').value,q=normalized($('quote-search').value.trim());
-    const visible=items.filter(([,v])=>(!filter||v.status===filter)&&(!q||normalized([v.name,v.phone,v.email,v.date,date(v.date),v.place,v.formula,v.eventType].join(' ')).includes(q)));
+    const filter=$('quote-filter').value,cat=$('quote-category').value,q=normalized($('quote-search').value.trim());
+    const visible=items.filter(([,v])=>(!filter||v.status===filter)&&(!cat||category(v.eventType)===cat)&&(!q||normalized([v.name,v.phone,v.email,v.date,date(v.date),v.place,v.formula,v.eventType].join(' ')).includes(q)));
     if(!visible.length)list.append(text('p',items.length?'Aucune demande correspondante.':'Aucune demande reçue.','quote-empty'));
     for(const [id,v] of visible){const b=button('', 'quote-row'+(selected===id?' active':''),()=>{selected=id;render();});const a=text('div','');a.append(text('strong',v.name||'Demande'),text('small',date(v.date)+' · '+(v.eventType||'Événement')),text('small',v.place||'Lieu non précisé'));if(linked(id).length)a.append(text('small','Calendrier réservé'));b.append(a,text('span',statuses[v.status]||'Nouvelle','quote-pill'));list.append(b);}
     const record=visible.find(([id])=>id===selected);
@@ -130,8 +132,8 @@ window.DJICE_QUOTES=(()=>{
     const copy=button('Copier les informations','secondary',async()=>{try{await navigator.clipboard.writeText(fields.map(([k,val])=>k+' : '+(val||'Non renseigné')).join('\n'));tell('Informations copiées.');}catch{tell('Copie impossible dans ce navigateur.');}});actions.append(copy);
     const del=button('Supprimer définitivement','danger',()=>deleteQuote(id));del.disabled=!bookingsReady||!metaReady;actions.append(del);detail.append(actions,paymentEditor(id),window.DJICE_DOSSIERS.render(id));
   }
-  function bind(){ $('quote-search').addEventListener('input',render);$('quote-filter').addEventListener('change',render);$('quote-notify').onclick=enableNotifications; $('quote-backup').onclick=()=>hooks?.backup(); }
-  function detach(){window.DJICE_DOSSIERS.detach();epoch++;hooks=null;items=[];selected='';ready=false;meta={};bookings={};metaReady=bookingsReady=false;busy=false;notified=false;lastReminderDay='';clearInterval(reminderTimer);$('quote-search').value='';$('quote-filter').value='';$('quote-info').textContent='Connexion requise.';$('quote-notify').textContent='Activer les notifications';render();}
+  function bind(){ $('quote-search').addEventListener('input',render);$('quote-filter').addEventListener('change',render);$('quote-category').addEventListener('change',render);$('quote-notify').onclick=enableNotifications; $('quote-backup').onclick=()=>hooks?.backup(); }
+  function detach(){window.DJICE_DOSSIERS.detach();epoch++;hooks=null;items=[];selected='';ready=false;meta={};bookings={};metaReady=bookingsReady=false;busy=false;notified=false;lastReminderDay='';clearInterval(reminderTimer);$('quote-search').value='';$('quote-filter').value='';$('quote-category').value='';$('quote-info').textContent='Connexion requise.';$('quote-notify').textContent='Activer les notifications';render();}
   function connect(h){window.DJICE_DOSSIERS.connect(h);hooks=h;const token=++epoch;ready=false;notified=typeof Notification!=='undefined'&&Notification.permission==='granted';if(notified)$('quote-notify').textContent='Notifications activées';$('quote-info').textContent='Chargement des demandes…';render();
     h.listen(h.db.ref('quoteRequests'),snap=>{if(token!==epoch)return;const old=new Set(items.map(([id])=>id));const wasReady=ready;items=Object.entries(snap.val()||{}).filter(([,v])=>v&&typeof v==='object'&&typeof v.name==='string').sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));ready=true;const news=items.filter(([id,v])=>!old.has(id)&&v.status==='nouveau');$('quote-info').textContent=items.length+' demande(s) reçue(s) en ligne.';render();if(wasReady&&news.length)notification(news.length===1?'Nouvelle demande de devis reçue !':news.length+' nouvelles demandes de devis reçues !');},()=>{if(token!==epoch)return;ready=false;items=[];selected='';$('quote-info').textContent='Demandes indisponibles : vérifiez la connexion et les règles Firebase.';render();});
     h.listen(h.db.ref('quoteMeta'),snap=>{if(token!==epoch)return;meta=snap.val()||{};metaReady=true;render();},()=>{if(token!==epoch)return;meta={};metaReady=false;render();});
@@ -139,6 +141,6 @@ window.DJICE_QUOTES=(()=>{
     reminderTimer=setInterval(()=>{if(token===epoch)reminders();},60000);
   }
   function bookingOwner(day){return bookingsReady?bookings[day]||'':null;}
-  function openBooking(day){const id=bookingOwner(day);if(!id)return;selected=id;$('quote-search').value='';$('quote-filter').value='';hooks.selectPanel('quotes-panel');render();}
+  function openBooking(day){const id=bookingOwner(day);if(!id)return;selected=id;$('quote-search').value='';$('quote-filter').value='';$('quote-category').value='';hooks.selectPanel('quotes-panel');render();}
   return {bind,detach,connect,bookingOwner,openBooking,refreshReminders:reminders};
 })();

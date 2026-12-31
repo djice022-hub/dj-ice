@@ -8,7 +8,7 @@
     const panel=$('notify-panel'), controls=$('notify-controls');
     $('mobile-notification-panel').append(panel);
     settings=document.createElement('details');settings.className='notification-settings';settings.id='notification-settings';
-    const summary=document.createElement('summary');summary.textContent='Gérer les notifications';
+    const summary=document.createElement('summary');summary.textContent='Connexion et notifications';
     settings.append(summary,controls);panel.append(settings);
     settings.open=true;
   }
@@ -21,25 +21,27 @@
   const readId=()=>{try{return localStorage.getItem(key)}catch{return null}};
   const setId=id=>{try{localStorage.setItem(key,id);return localStorage.getItem(key)===id}catch{return false}};
   const tell=(text)=>{status.textContent=text};
+  window.DJICE_INBOX_SESSION={get:()=>authorized?api:null};
   function render(){
     form.hidden=authorized;$('notify-logout').hidden=!authorized;activate.hidden=!authorized;disable.hidden=!authorized;test.hidden=!authorized;
-    activate.disabled=busy;disable.disabled=busy||!device;test.disabled=busy||!device||Notification.permission!=='granted';
+    activate.disabled=busy||!api?.messaging;disable.disabled=busy||!device;test.disabled=busy||!device||typeof Notification==='undefined'||Notification.permission!=='granted';
     $('notify-signin').disabled=busy;
+    if(mobile)window.dispatchEvent(new Event('djice:admin-session'));
   }
   async function load(){
+    if(loading)return loading;
     if(api)return api;
     if(!loading)loading=(async()=>{
-      if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))throw Error('Navigateur incompatible avec les notifications.');
-      const [a,u,d,m]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js','firebase-messaging.js'].map(x=>import(sdk+x)));
-      if(!(await m.isSupported()))throw Error('Notifications non prises en charge sur cet appareil.');
+      const [a,u,d]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(sdk+x)));
       const app=a.initializeApp(config,'launcher-notifications');
-      const auth=u.initializeAuth(app,{persistence:u.inMemoryPersistence});
-      const db=d.getDatabase(app), messaging=m.getMessaging(app);
-      const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-      if(!reg.active)await navigator.serviceWorker.ready;
-      api={...u,...d,...m,auth,db,messaging,reg};
-      m.onMessage(messaging,p=>{const type=p.data?.kind;if(['quote','planning','test'].includes(type))show(api.reg,type).catch(()=>{});});
-      return api;
+      const auth=u.initializeAuth(app,{persistence:mobile?[u.browserLocalPersistence,u.inMemoryPersistence]:u.inMemoryPersistence});
+      const db=d.getDatabase(app);
+      api={...u,...d,auth,db,messaging:null,reg:null};
+      await auth.authStateReady();
+      if(mobile&&auth.currentUser){try{const admin=(await d.get(d.ref(db,'adminUid'))).val();if(admin!==auth.currentUser.uid)throw Error('Accès administrateur requis.');authorized=true;if(settings)settings.open=false;}catch{await u.signOut(auth).catch(()=>{});authorized=false;}}
+      try{if('serviceWorker'in navigator&&'Notification'in window&&'PushManager'in window){const m=await import(sdk+'firebase-messaging.js');if(await m.isSupported()){const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});if(!reg.active)await navigator.serviceWorker.ready;const messaging=m.getMessaging(app);Object.assign(api,m,{messaging,reg});m.onMessage(messaging,p=>{const type=p.data?.kind;if(['quote','planning','test'].includes(type))show(reg,type).catch(()=>{});});}}}catch{}
+      u.onAuthStateChanged(auth,user=>{if(authorized&&!user){authorized=false;device=null;render();}});
+      render();if(authorized)refresh().catch(error);return api;
     })().catch(e=>{loading=null;throw e;});
     return loading;
   }
@@ -53,7 +55,7 @@
     device=ref?(await a.get(ref)).val():null;
     const service=(await a.get(a.ref(a.db,'launcherNotifications/service'))).val();
     const online=service&&Date.now()-service.lastCheck<20*60*1000;
-    subscribed=!!device&&Notification.permission==='granted';
+    subscribed=!!device&&typeof Notification!=='undefined'&&Notification.permission==='granted';
     tell((subscribed?'Cet appareil est inscrit aux notifications.':device?'Notifications bloquées par le navigateur.':'Aucune notification activée sur cet appareil.')+' '+(online?'Service de suivi opérationnel lors de sa dernière vérification.':'Service de suivi non vérifié ou en attente de configuration.'));
     render();
   }
@@ -64,14 +66,16 @@
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
   form.addEventListener('submit',e=>{e.preventDefault();operation(async()=>{
     tell('Connexion sécurisée…');const a=await load();
+    if(mobile)await a.setPersistence(a.auth,$('notify-remember').checked?a.browserLocalPersistence:a.inMemoryPersistence);
     const user=(await a.signInWithEmailAndPassword(a.auth,$('notify-email').value.trim(),$('notify-password').value)).user;
     $('notify-password').value='';
     try{const admin=(await a.get(a.ref(a.db,'adminUid'))).val();if(admin!==user.uid)throw Error('Accès administrateur requis.');}
     catch(e){await a.signOut(a.auth);throw e;}
-    authorized=true;await refresh();
+    authorized=true;render();await refresh();
   }).finally(()=>{$('notify-password').value='';});});
   activate.addEventListener('click',()=>operation(async()=>{
     if(!authorized)throw Error('Connexion requise.');
+    if(!api?.messaging)throw Error('Notifications indisponibles sur ce navigateur.');
     if(Notification.permission!=='granted'){
       const permission=await Notification.requestPermission();
       if(permission!=='granted'){tell('Autorisation refusée. Active les notifications de DJ ICE dans les réglages de Chrome ou Android, puis réessaie.');return;}
@@ -94,7 +98,7 @@
     tell('Test demandé. Le serveur l’enverra à sa prochaine vérification (environ cinq minutes), s’il est actif.');
   }));
   $('notify-logout').addEventListener('click',()=>operation(async()=>{
-    if(api)await api.signOut(api.auth);authorized=false;device=null;tell('Déconnecté. Les notifications déjà activées restent actives sur cet appareil.');
+    authorized=false;device=null;render();if(api)await api.signOut(api.auth);tell('Déconnecté. Les notifications déjà activées restent actives sur cet appareil.');
   }));
   // A phone already registered keeps receiving alerts after the admin session closes.
   // Local permission is not a claim that the remote registration has been verified.
