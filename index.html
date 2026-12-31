@@ -19,13 +19,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json" id="business-schema">{"@context":"https://schema.org","@type":"LocalBusiness","name":"DJ ICE","url":"https://djice022-hub.github.io/dj-ice/","image":"https://djice022-hub.github.io/dj-ice/logo.webp","description":"DJ, animation musicale, sonorisation, éclairage et photobooth pour mariages, anniversaires et soirées privées.","areaServed":[{"@type":"City","name":"Douai"},{"@type":"City","name":"Courchelettes"},{"@type":"City","name":"Lambres-lez-Douai"},{"@type":"City","name":"Vitry-en-Artois"}],"sameAs":["https://www.facebook.com/profile.php?id=61585953697891","https://www.instagram.com/djice_222/"]}</script>
+  <script defer src="firebase-config.js"></script>
+  <script defer src="quote-client.js?v=2"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script defer src="firebase-config.js"></script>
   <script defer src="site-settings.js?v=custom3"></script>
   <script defer src="djice-public.js?v=custom3"></script>
-  <script defer src="quote-client.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -128,9 +128,8 @@
   <section id="faq" class="section shell"><div class="section-heading"><div><p class="eyebrow">Questions fréquentes</p><h2 data-copy="faqTitle">Tout savoir avant votre soirée.</h2></div></div><div class="faq-list"><details><summary>Comment demander un devis ?</summary><p>Choisissez votre formule, indiquez la date et les informations de votre événement dans le formulaire. DJ ICE vous répondra pour préparer votre devis.</p></details><details><summary>Comment confirmer une réservation ?</summary><p>Consultez les disponibilités puis contactez DJ ICE. La demande de devis ne constitue pas une réservation confirmée.</p></details><details><summary>Peut-on personnaliser la playlist ?</summary><p>Oui, partagez vos préférences musicales et le déroulement de votre soirée lors de la préparation.</p></details><details><summary>Dans quelles villes intervenez-vous ?</summary><p>Consultez la <a href="#secteur">zone d'intervention</a> ou indiquez votre lieu de réception dans la demande de devis.</p></details></div></section>
   <section id="contact" class="section contact-section"><div class="shell contact-layout">
     <div class="contact-copy"><p class="eyebrow">Parlons de votre soirée</p><h2 data-copy="contactTitle">Faisons de votre événement un souvenir inoubliable.</h2><p>Décrivez votre événement et recevez un devis personnalisé. Demande gratuite et sans engagement.</p><p class="response-time">Réponse annoncée sous 24 à 48 h.</p><div id="contact-methods" hidden><a id="public-phone" hidden></a><a id="public-email" hidden></a><a id="public-whatsapp" hidden target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a id="public-google" hidden target="_blank" rel="noopener noreferrer">Fiche Google ↗</a></div><div class="social-links"><a href="https://www.facebook.com/profile.php?id=61585953697891" target="_blank" rel="noopener">Facebook ↗</a><a href="https://www.instagram.com/djice_222/" target="_blank" rel="noopener">Instagram ↗</a></div></div>
-    <form action="https://formspree.io/f/mwlpoerz" method="POST" class="contact-form">
+    <form method="post" class="contact-form">
       <h3>Demande de devis</h3>
-      <input type="hidden" name="_next" value="https://djice022-hub.github.io/Planning-de-Soir-e/">
       <div class="form-grid"><label>Nom & prénom *<input type="text" id="name" maxlength="120" name="Nom et Prénom" required placeholder="Jean Dupont" autocomplete="name"></label><label>Téléphone *<input type="tel" id="phone" maxlength="35" name="Téléphone" required placeholder="06 12 34 56 78" autocomplete="tel"></label></div>
       <label>Adresse e-mail *<input type="email" name="Email" id="email" maxlength="254" required placeholder="votre@email.com" autocomplete="email"></label>
       
@@ -139,9 +138,8 @@
       <p id="form-date-status" class="field-status" aria-live="polite" hidden></p>
       <details class="quote-details"><summary>Informations complémentaires (facultatif)</summary><label>Adresse de facturation<textarea id="billing-address" maxlength="600" name="Adresse de facturation" rows="2" autocomplete="street-address" placeholder="Numéro, rue, code postal, ville"></textarea></label><div class="form-grid"><label>Heure de début estimée<input type="time" id="start-time" name="Heure de début" value="19:00"></label><label>Heure de fin estimée<input type="time" id="end-time" name="Heure de fin" value="04:00"></label></div><label>Nombre d’invités<input type="number" name="Nombre d’invités" min="1" max="100000" placeholder="Ex. 80"></label></details>
       <label>Précisions / demandes particulières<textarea id="message" maxlength="2500" name="Message et précisions" rows="4" placeholder="Nombre d'invités, ambiance musicale, besoins…"></textarea></label>
-      <p class="field-status">Vos informations sont transmises à DJ ICE pour préparer votre devis. Elles sont conservées dans son espace privé ; un service d’envoi par e-mail reste disponible en secours.</p><button type="submit" class="button button-gold"><span data-copy="submitButton">Envoyer ma demande de devis</span> <span aria-hidden="true">↗</span></button>
-      <p class="field-status" id="quote-submit-status" role="status" aria-live="polite" hidden></p>
-      <button id="quote-email-fallback" class="button button-outline" type="button" hidden>Envoyer par e-mail (secours)</button>
+      <p class="field-status">Vos informations sont transmises à DJ ICE pour préparer votre devis. Elles sont conservées dans son espace privé.</p><button type="submit" class="button button-gold" disabled><span data-copy="submitButton">Envoyer ma demande de devis</span> <span aria-hidden="true">↗</span></button>
+      <p class="field-status" id="quote-submit-status" role="status" aria-live="polite">Chargement de l’envoi sécurisé… Si le bouton reste indisponible, rechargez la page.</p>
       <a id="quote-planning-link" class="button button-outline" href="https://djice022-hub.github.io/Planning-de-Soir-e/" hidden>Préparer le planning de ma soirée</a>
     </form>
   </div></section>
