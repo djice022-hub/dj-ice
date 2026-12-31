@@ -46,6 +46,43 @@ const groups={management:document.getElementById('management-apps'),animation:do
 const labels={management:'Gestion',animation:'Animations'};
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
+const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
+// One persistent Game Center frame drives every game and its existing public-screen synchronization.
+const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
+const inWorkspace=id=>id==='admin'||Object.hasOwn(gameKeys,id);
+let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false;
+function gameId(key){return Object.keys(gameKeys).find(id=>gameKeys[id]===key)||'gamecenter';}
+function applyGameSelection(){
+  if(!gameReady)return;
+  const key=gameKeys[nextGame];
+  try{
+    const child=gameFrame.contentWindow, bridge=child?.DJICEGameCenter;
+    if(typeof bridge?.selectGame==='function'){bridge.selectGame(key);return;}
+    // Older, locally cached Game Center: its existing controls still keep one host and public screen.
+    const doc=gameFrame.contentDocument, target=key===null?doc?.getElementById('home-nav'):doc?.querySelector('[data-launch="'+key+'"]');
+    target?.click();
+  }catch{ /* The Game Center's own controls remain usable. */ }
+}
+function selectWorkspace(id){
+  selected=id;
+  const isAdmin=id==='admin';
+  frame.hidden=!isAdmin;gameFrame.hidden=isAdmin;workspaceBar.hidden=!isAdmin;
+  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':'DJ ICE Game Center');
+  if(!isAdmin){
+    nextGame=id;
+    if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=launcher18';}
+    else applyGameSelection();
+  }
+  render();
+}
+gameFrame.addEventListener('load',()=>{if(gameStarted){gameReady=true;applyGameSelection();}});
+window.addEventListener('message',e=>{
+  if(!gameReady||e.origin!==location.origin||e.source!==gameFrame.contentWindow||e.data?.type!=='DJICE_LAUNCHER_GAME')return;
+  const key=e.data.game;if(key!==null&&!Object.values(gameKeys).includes(key))return;
+  nextGame=gameId(key);
+  if(selected!=='admin'&&selected!==nextGame){selected=nextGame;render();}
+});
+
 function remember(id){if(apps.some(a=>a.id===id))write('last',id);}
 function render(){
   const q=normalized(search.value.trim());
@@ -56,8 +93,9 @@ function render(){
     const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
     const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.url;link.dataset.open=item.id;
     link.title=item.desc;
-    if(item.id==='admin'){link.classList.add('active');link.setAttribute('aria-current','page');}
-    else{link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir '+item.name+' dans un nouvel onglet');}
+    if(inWorkspace(item.id)){
+      if(item.id===selected){link.classList.add('active');link.setAttribute('aria-current','page');}
+    }else{link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir '+item.name+' dans un nouvel onglet');}
     const icon=document.createElement('span');icon.className='nav-icon';icon.innerHTML=svg(item.icon);
     const name=document.createElement('span');name.className='app-name';name.textContent=item.name;
     link.append(icon,name);row.append(link);
@@ -74,9 +112,10 @@ document.addEventListener('click',e=>{
   if(fav){const id=fav.dataset.favorite;if(favorites.has(id))favorites.delete(id);else favorites.add(id);write('favorites',[...favorites]);render();document.querySelector('[data-favorite="'+id+'"]')?.focus();return;}
   const open=e.target.closest('[data-open]');if(!open)return;
   remember(open.dataset.open);
-  if(open.dataset.open==='admin'){
-    // Keep the live administration session and its unsaved changes in place.
-    if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();frame.focus();}
+  if(inWorkspace(open.dataset.open)&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+    // Keep both the administration and the current game mounted when switching views.
+    e.preventDefault();selectWorkspace(open.dataset.open);
+    document.querySelector('[data-open="'+open.dataset.open+'"]')?.focus();
   }
 });
 search.addEventListener('input',render);
@@ -102,5 +141,6 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
 })();
+
 
 

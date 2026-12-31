@@ -20,8 +20,8 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   document.title='DJ ICE Notifications';
 }
 </script>
-<link rel="stylesheet" href="style.css?v=6">
-<script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script src="app.js?v=4" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
@@ -52,15 +52,16 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.7</p>
+    <p class="version">DJ ICE · Launcher 1.8</p>
   </div>
 </aside>
-<main class="admin-workspace" aria-label="Administration DJ ICE">
-  <div class="workspace-bar">
+<main class="admin-workspace" id="main-workspace" aria-label="Administration DJ ICE">
+  <div class="workspace-bar" id="workspace-bar">
     <p id="workspace-status" class="workspace-status" role="status">Chargement de l’administration…</p>
     <a class="workspace-external" href="../admin.html" target="_blank" rel="noopener noreferrer" title="Ouvrir l’administration dans un nouvel onglet">Ouvrir séparément <span data-icon="external"></span></a>
   </div>
   <iframe id="admin-workspace-frame" class="admin-workspace-frame" title="Administration DJ ICE"></iframe>
+  <iframe id="game-workspace-frame" class="admin-workspace-frame" title="DJ ICE Game Center" allow="autoplay; fullscreen; clipboard-write" allowfullscreen hidden></iframe>
   <noscript><p>Active JavaScript ou <a href="../admin.html">ouvre directement ton administration</a>.</p></noscript>
 </main>
 </div>
@@ -125,6 +126,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
 </dialog>
 </body>
 </html>
+
 
 
 

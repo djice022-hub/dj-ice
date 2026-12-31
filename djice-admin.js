@@ -246,14 +246,46 @@ async function start(){
   if(!window.djiceConfigured?.()){$('login-button').disabled=true;status('Activation requise : créez et configurez le projet Firebase avant de vous connecter. Consultez le guide fourni.');return;}
   if(typeof firebase==='undefined'){$('login-button').disabled=true;status('Le service de connexion ne se charge pas. Vérifiez Internet.');return;}
   app=firebase.initializeApp(window.DJICE_FIREBASE);auth=app.auth();db=app.database();
-  await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  const rememberKey='djice-admin:remember-on-personal-device';
+  const readRemember=()=>{try{return localStorage.getItem(rememberKey)==='1'}catch{return false}};
+  const setRemember=value=>{try{if(value)localStorage.setItem(rememberKey,'1');else localStorage.removeItem(rememberKey);return readRemember()===value}catch{return false}};
+  const remember=$('remember-admin'), activeRemember=$('remember-admin-active');
+  let remembered=readRemember();
+  function reflectRemember(){remember.checked=remembered;activeRemember.checked=remembered;}
+  async function changePersistence(value){
+    const type=firebase.auth.Auth.Persistence;
+    if(value&&!setRemember(true))throw Error('Le stockage de cet appareil est indisponible.');
+    try{
+      await auth.setPersistence(value?type.LOCAL:type.SESSION);
+      if(!value)setRemember(false);
+      remembered=value;reflectRemember();
+    }catch(err){
+      setRemember(remembered);reflectRemember();throw err;
+    }
+  }
+  reflectRemember();
+  try{await changePersistence(remembered);}catch{
+    remembered=false;setRemember(false);reflectRemember();
+    try{await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);}catch{}
+  }
   $('login-form').addEventListener('submit',async e=>{
     e.preventDefault();const b=$('login-button');b.disabled=true;status('Connexion…');
-    try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);$('password').value='';}
-    catch(err){status('Connexion refusée. Vérifiez votre adresse e-mail et votre mot de passe.');}
-    finally{b.disabled=false;}
+    try{
+      await changePersistence(remember.checked);
+      await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);
+      $('password').value='';
+    }
+    catch(err){status('Connexion refusée. Vérifiez votre adresse e-mail, votre mot de passe et les réglages de stockage.');}
+    finally{b.disabled=false;$('password').value='';}
   });
-  $('logout').addEventListener('click',async()=>{try{await auth.signOut();status('Vous êtes déconnecté.');}catch(e){showError(e);}});
+  activeRemember.addEventListener('change',async()=>{
+    if(!authorized){reflectRemember();return;}
+    const requested=activeRemember.checked;activeRemember.disabled=true;
+    try{await changePersistence(requested);status(requested?'Cet appareil personnel reste connecté jusqu’à la déconnexion.':'La connexion sera fermée à la fin de la session du navigateur.');}
+    catch{status('Impossible de modifier la mémorisation de la connexion.');}
+    finally{activeRemember.disabled=false;reflectRemember();}
+  });
+  $('logout').addEventListener('click',async()=>{try{await auth.signOut();setRemember(false);remembered=false;reflectRemember();await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);status('Vous êtes déconnecté.');}catch(e){showError(e);}});
   auth.onAuthStateChanged(async user=>{
     const generation=++sessionGeneration;detach();
     if(!user)return;
@@ -332,4 +364,5 @@ async function start(){
   });
 }
 start().catch(showError);
+
 

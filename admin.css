@@ -46,3 +46,6 @@
 .quote-filter{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:850px){.quote-filter{grid-template-columns:1fr}}
 
 .planning-inbox-panel{margin-bottom:16px}.planning-advanced{margin-top:16px}.planning-advanced>summary{cursor:pointer;color:var(--gold);font-weight:750;padding:8px 0}.planning-advanced[open]>summary{margin-bottom:16px}.planning-inbox-step{border-left:2px solid var(--gold);padding:8px 12px;margin:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}.planning-inbox-step p{margin:5px 0;color:var(--muted);font-size:.87rem}
+
+
+.remember-admin{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;cursor:pointer;line-height:1.4}.remember-admin input{width:17px;height:17px;margin:0;accent-color:var(--gold);flex:none}.remember-help{font-size:12px;margin:-7px 0 0}.active-session{color:var(--muted);padding:8px 3px}
