@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='djice-launcher-v1';
+const CACHE='djice-launcher-v2';
 const ASSETS=['./','./index.html','./style.css?v=1','./app.js?v=1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
