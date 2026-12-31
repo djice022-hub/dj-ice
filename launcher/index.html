@@ -9,10 +9,21 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=3">
+<script>
+window.DJICE_NOTIFICATIONS_ONLY = /Android|iPhone|iPod/i.test(navigator.userAgent) ||
+  navigator.userAgentData?.mobile === true ||
+  navigator.userAgentData?.platform === 'Android' ||
+  (matchMedia('(max-width: 640px) and (pointer: coarse)').matches) ||
+  new URLSearchParams(location.search).get('mode') === 'notifications';
+if(window.DJICE_NOTIFICATIONS_ONLY){
+  document.documentElement.classList.add('notifications-only');
+  document.title='DJ ICE Notifications';
+}
+</script>
+<link rel="stylesheet" href="style.css?v=4">
 <script src="app.js?v=2" defer></script>
 <script src="../firebase-config.js" defer></script>
-<script src="notifications.js?v=2" defer></script>
+<script src="notifications.js?v=3" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -32,7 +43,7 @@
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.3</p>
+    <p class="version">DJ ICE · Launcher 1.4</p>
   </div>
 </aside>
 <main>
@@ -65,6 +76,18 @@
 <footer><span>DJ ICE</span><span>Les applications s'ouvrent dans un nouvel onglet. Leurs connexions et données restent indépendantes.</span></footer>
 </main>
 </div>
+<main id="mobile-notifications" class="notification-mobile" aria-label="DJ ICE Notifications">
+  <header class="notification-mobile-header">
+    <img src="icon-192.png" alt="Logo DJ ICE" width="72" height="72">
+    <div><p class="notification-brand">DJ ICE</p><h1>Notifications</h1></div>
+  </header>
+  <div class="notification-mobile-summary">
+    <div class="notification-topic"><span data-icon="briefcase" aria-hidden="true"></span><span>Nouvelles demandes de devis</span></div>
+    <div class="notification-topic"><span data-icon="calendar" aria-hidden="true"></span><span>Nouveaux plannings de soirée</span></div>
+  </div>
+  <section id="mobile-notification-panel" aria-label="Réglages des notifications"></section>
+  <noscript><p>Active JavaScript dans Chrome pour gérer tes notifications.</p></noscript>
+</main>
 <dialog id="install-dialog">
   <div class="dialog-header"><img src="icon-192.png" alt="" width="52" height="52"><button type="button" id="close-dialog" aria-label="Fermer">×</button></div>
   <h2>Installer DJ ICE Launcher</h2>
@@ -77,9 +100,11 @@
 </dialog>
 <dialog id="notify-dialog">
 <div class="dialog-header"><img src="icon-192.png" alt="" width="52" height="52"><button type="button" id="notify-close" aria-label="Fermer">×</button></div>
-<h2>Notifications DJ ICE</h2>
-<p>Reçois une alerte sur cet appareil pour les nouveaux devis et plannings, sans afficher les informations de tes clients.</p>
+<div id="notify-panel">
+<h2 id="notify-title">Notifications DJ ICE</h2>
+<p id="notify-intro">Reçois une alerte sur cet appareil pour les nouveaux devis et plannings, sans afficher les informations de tes clients.</p>
 <p id="notify-status" class="note" role="status">Connecte-toi avec le compte de l’Administration DJ ICE.</p>
+<div id="notify-controls">
 <form id="notify-login" class="notification-form">
 <label>Adresse e-mail<input id="notify-email" type="email" autocomplete="username" required></label>
 <label>Mot de passe<input id="notify-password" type="password" autocomplete="current-password" required></label>
@@ -92,7 +117,10 @@
 <button id="notify-logout" class="secondary-btn" type="button" hidden>Se déconnecter</button>
 </div>
 <p class="notification-help">Vérification toutes les cinq minutes lorsque le service gratuit est actif. Une connexion Internet et l’autorisation Android sont nécessaires.</p>
+</div>
+</div>
 </dialog>
 </body>
 </html>
+
 

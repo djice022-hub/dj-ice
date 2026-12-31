@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-launcher-v4';
-const ASSETS=['./','./index.html','./style.css?v=3','./app.js?v=2','./notifications.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v5';
+const ASSETS=['./','./index.html','./style.css?v=4','./app.js?v=2','./notifications.js?v=3','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
@@ -27,13 +27,14 @@ self.addEventListener('fetch',event=>{
 });
 
 
-// Restrict notification clicks to the DJ ICE administration, irrespective of payload.
+// On phones, a notification opens the dedicated notifications view, not another application.
 self.addEventListener('notificationclick',event=>{
   if(!['quote','planning','test'].includes(event.notification.data?.kind))return;
   event.stopImmediatePropagation();
   event.notification.close();
-  const url=event.notification.data.kind==='test'?new URL('./',root).href:new URL('../admin.html',root).href;
-  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>c.url===url);if(match){await match.focus();return;}await clients.openWindow(url);})());
+  const mobile=/Android|iPhone|iPod/i.test(self.navigator.userAgent)||self.navigator.userAgentData?.mobile===true;
+  const url=mobile||event.notification.data.kind==='test'?new URL('./',root).href:new URL('../admin.html',root).href;
+  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>{const current=new URL(c.url),target=new URL(url);return current.origin===target.origin&&(current.pathname===target.pathname||target.pathname===root.pathname&&current.pathname===root.pathname+'index.html');});if(match){await match.focus();return;}await clients.openWindow(url);})());
 });
 try{
   importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');
@@ -48,9 +49,10 @@ try{
 };
   firebase.initializeApp(config);
   firebase.messaging().onBackgroundMessage(payload=>{
-    const labels={quote:['Nouvelle demande de devis','Ouvre ton administration DJ ICE pour consulter la demande.'],planning:['Nouveau planning reçu','Ouvre ton administration DJ ICE pour consulter le planning.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
+    const labels={quote:['Nouvelle demande de devis','Un client vient de t’envoyer une demande de devis.'],planning:['Nouveau planning reçu','Un client vient de transmettre son planning de soirée.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
     const kind=payload.data?.kind;if(!Object.hasOwn(labels,kind))return;
     const [title,body]=labels[kind];
     return self.registration.showNotification(title,{body,icon:new URL('./icon-192.png',root).href,badge:new URL('./notification-badge.png',root).href,tag:'djice-'+kind,data:{kind}});
   });
 }catch(e){console.warn('DJ ICE : service de notifications indisponible.');}
+

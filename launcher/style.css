@@ -12,3 +12,27 @@ main{width:100%;max-width:1510px;margin:0 auto;padding:36px 40px 24px;min-width:
 .notification-button{margin-bottom:8px}.notification-form{display:grid;gap:12px}.notification-form label{display:grid;gap:5px;color:var(--muted);font-size:13px;font-weight:700}.notification-form input{width:100%;padding:12px;border-radius:9px;border:1px solid #554b60;background:#110f16;color:var(--white)}.notification-actions{display:grid;gap:8px}.notification-actions button{width:100%;min-height:44px}.notification-help{font-size:12px!important}.notification-form .primary-btn{justify-content:center}.notification-actions .primary-btn{justify-content:center}dialog{max-height:calc(100dvh - 24px);overflow:auto}
 @media(max-width:900px){.notification-button{margin-bottom:0}.sidebar-bottom{flex-wrap:wrap;justify-content:flex-end}}
 @media(max-width:560px){.sidebar-bottom{flex-basis:100%;justify-content:space-between}.sidebar-bottom .install-button{flex:1;min-width:0;white-space:normal}}
+
+
+/* Android uses the same installed application and notification subscription, with a dedicated view. */
+.notification-mobile{display:none}
+.notifications-only .shell{display:none!important}
+.notifications-only .notification-mobile{display:block;width:100%;max-width:470px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+.notification-mobile-header{display:flex;align-items:center;gap:15px;margin-bottom:32px}
+.notification-mobile-header img{width:72px;height:72px;border-radius:20px;box-shadow:0 12px 30px #0005;border:1px solid #554638;object-fit:cover}
+.notification-brand{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:2.4px;margin:0 0 5px}
+.notification-mobile-header h1{font-size:32px;line-height:1.04;letter-spacing:-.9px;margin:0;font-weight:850}
+.notification-mobile-summary{display:grid;gap:10px;margin-bottom:18px}
+.notification-topic{display:flex;align-items:center;gap:12px;min-height:60px;padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--panel);font-weight:700;font-size:14px}
+.notification-topic [data-icon]{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;color:var(--gold);background:#30271e;flex:0 0 auto}
+.notifications-only #notify-title,.notifications-only #notify-intro{display:none}
+.notifications-only #notify-status{font-size:14px;line-height:1.55;border-left:3px solid var(--gold);padding:12px 13px;margin:0 0 15px;border-radius:0 10px 10px 0;background:#211e25;color:var(--white)}
+.notifications-only #notify-panel{margin:0;padding:0}
+.notification-settings{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:0 15px}
+.notification-settings summary{font-weight:750;color:var(--gold);font-size:14px;cursor:pointer;padding:15px 0;min-height:48px}
+.notification-settings[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
+.notification-settings #notify-controls{padding-bottom:13px}
+.notification-settings .notification-form,.notification-settings .notification-actions{margin-top:0}
+.notification-settings .notification-form .primary-btn{min-height:44px;width:100%}
+.notification-settings .notification-help{margin:12px 0 0;color:var(--muted);line-height:1.5}
+@media(min-width:650px){.notifications-only .notification-mobile{padding-top:64px}}

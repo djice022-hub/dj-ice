@@ -2,6 +2,16 @@
 (()=>{
   const $=id=>document.getElementById(id);
   const dialog=$('notify-dialog'), status=$('notify-status'), form=$('notify-login');
+  const mobile=window.DJICE_NOTIFICATIONS_ONLY===true;
+  let settings=null;
+  if(mobile){
+    const panel=$('notify-panel'), controls=$('notify-controls');
+    $('mobile-notification-panel').append(panel);
+    settings=document.createElement('details');settings.className='notification-settings';settings.id='notification-settings';
+    const summary=document.createElement('summary');summary.textContent='Gérer les notifications';
+    settings.append(summary,controls);panel.append(settings);
+    settings.open=true;
+  }
   const activate=$('notify-enable'), disable=$('notify-disable'), test=$('notify-test');
   const config=window.DJICE_FIREBASE;
   const vapid='BLjMPecNCfr7YlKRXoL9GafOWa7n213fcw5Lmh0oXGMrnjYILWRCd7x-M9Bp8rLah7PPkL7Buwth4n27fbTV-fA';
@@ -34,7 +44,7 @@
     return loading;
   }
   function show(reg,type){
-    const labels={quote:['Nouvelle demande de devis','Ouvre ton administration DJ ICE pour consulter la demande.'],planning:['Nouveau planning reçu','Ouvre ton administration DJ ICE pour consulter le planning.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
+    const labels={quote:['Nouvelle demande de devis','Un client vient de t’envoyer une demande de devis.'],planning:['Nouveau planning reçu','Un client vient de transmettre son planning de soirée.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
     const [title,body]=labels[type];return reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./notification-badge.png',tag:'djice-'+type,data:{kind:type}});
   }
   function deviceRef(a){const id=readId();return id?a.ref(a.db,'launcherNotifications/devices/'+id):null;}
@@ -86,6 +96,31 @@
   $('notify-logout').addEventListener('click',()=>operation(async()=>{
     if(api)await api.signOut(api.auth);authorized=false;device=null;tell('Déconnecté. Les notifications déjà activées restent actives sur cet appareil.');
   }));
-  // Session-only credentials, never persisted.
+  // A phone already registered keeps receiving alerts after the admin session closes.
+  // Local permission is not a claim that the remote registration has been verified.
+  async function mobileStatus(){
+    if(!mobile||authorized)return;
+    const permission=typeof Notification==='undefined'?'unsupported':Notification.permission;
+    if(permission==='unsupported'){tell('Ce navigateur ne prend pas en charge les notifications.');return;}
+    if(permission==='denied'){tell('Notifications bloquées. Autorise-les dans les réglages Android ou Chrome.');return;}
+    if(permission==='granted'&&readId()){
+      try{
+        const reg=await navigator.serviceWorker.getRegistration('./');
+        const push=reg&&await reg.pushManager.getSubscription();
+        if(push){
+          tell('Notifications autorisées sur cet appareil. Tu peux fermer l’application et continuer à recevoir les alertes.');
+          settings.open=false;
+        }else tell('Autorisation accordée. Connecte-toi pour vérifier ou réactiver cet appareil.');
+      }catch{tell('Connecte-toi pour vérifier ton inscription.');}
+    }else tell('Connecte-toi une première fois pour activer les notifications.');
+  }
+  // Load the foreground message handler even without an admin login on the phone.
+  // The token and subscription are left untouched.
+  if(mobile){
+    mobileStatus();
+    const start=()=>{if(navigator.onLine)load().catch(()=>{});};
+    start();window.addEventListener('online',start);
+  }
   render();
 })();
+
