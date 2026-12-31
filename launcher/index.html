@@ -24,8 +24,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
 <script src="app.js?v=2" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
-<script src="planning-config.js?v=1" defer></script>
-<script src="inbox.js?v=1" defer></script>
+<script src="inbox.js?v=2" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -45,7 +44,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.5</p>
+    <p class="version">DJ ICE · Launcher 1.6</p>
   </div>
 </aside>
 <main>
@@ -97,9 +96,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
     <div class="inbox-status" id="inbox-status" role="status">Connecte-toi à ton administration pour consulter tes dossiers privés.</div>
     <div class="inbox-auth-actions">
       <button id="inbox-signin" type="button" class="primary-btn">Connexion à mon espace</button>
-      <button id="inbox-google" type="button" class="primary-btn" hidden>Connexion Google DJ ICE</button><label id="inbox-google-remember-label" class="inbox-google-remember" hidden><input id="inbox-google-remember" type="checkbox"> Rester connecté à Google sur cet appareil</label>
       <button id="inbox-refresh" type="button" class="secondary-btn" hidden>Actualiser</button>
-      <button id="inbox-google-logout" type="button" class="secondary-btn" hidden>Déconnecter Google</button>
     </div>
     <div id="inbox-list" class="inbox-list"></div>
   </section>

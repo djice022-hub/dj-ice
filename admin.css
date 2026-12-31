@@ -44,3 +44,5 @@
 
 /* Category, search and status remain available together. */
 .quote-filter{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:850px){.quote-filter{grid-template-columns:1fr}}
+
+.planning-inbox-panel{margin-bottom:16px}.planning-advanced{margin-top:16px}.planning-advanced>summary{cursor:pointer;color:var(--gold);font-weight:750;padding:8px 0}.planning-advanced[open]>summary{margin-bottom:16px}.planning-inbox-step{border-left:2px solid var(--gold);padding:8px 12px;margin:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}.planning-inbox-step p{margin:5px 0;color:var(--muted);font-size:.87rem}

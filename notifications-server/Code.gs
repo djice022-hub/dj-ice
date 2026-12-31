@@ -92,10 +92,17 @@ function surveiller(){
     const currentQuotes=quoteIds_(token),seen=new Set(loadIds_(p));
     const currentPlans=plans_(token,cursor),devices=devices_(token);
     if(currentQuotes.some(id=>!seen.has(id)))deliver_(devices,'quote',token);
-    if(currentPlans.count)deliver_(devices,'planning',token);
+    saveIds_(p,currentQuotes);
+    // Refresh data before pushing a planning alert. An unavailable projection must not block quote alerts.
+    let planningError=null;
+    try{
+      synchroniserPlannings_(token,p);
+      if(currentPlans.count)deliver_(devices,'planning',token);
+      p.setProperty('planningCursor',currentPlans.cursor);
+    }catch(error){planningError=error;}
     tests_(devices,token);
-    saveIds_(p,currentQuotes);p.setProperty('planningCursor',currentPlans.cursor);
     heartbeat_(token);
+    if(planningError)throw planningError;
   }finally{lock.releaseLock();}
 }
 // This diagnostic performs only reads; it never exposes client details or tokens.
@@ -103,4 +110,58 @@ function verifier(){
   const token=ScriptApp.getOAuthToken();
   quoteIds_(token);plans_(token,new Date().toISOString());devices_(token);
   console.log('Accès aux deux bases et aux appareils vérifié.');
+}
+
+// Private read-only projection of submitted client plans in the administrator's database.
+// Source remains Firestore. Incremental changes and deletion markers avoid scanning all dossiers on every cycle.
+function planningChanges_(token,collectionId,timeField,fields,cursor){
+  const query={from:[{collectionId}],select:{fields:fields.map(fieldPath=>({fieldPath}))},
+    where:{fieldFilter:{field:{fieldPath:timeField},op:'GREATER_THAN',value:{timestampValue:cursor}}},
+    orderBy:[{field:{fieldPath:timeField},direction:'ASCENDING'}]};
+  const rows=checked_(PLANNING,'post',{structuredQuery:query},token,'Synchronisation des plannings')||[];
+  if(!Array.isArray(rows)||!rows.length||rows.some(r=>r.skippedResults))throw Error('Synchronisation des plannings non vérifiable.');
+  const times=rows.map(r=>r.readTime).filter(Boolean).sort();
+  if(!times.length)throw Error('Synchronisation : horodatage absent.');
+  return {docs:rows.filter(r=>r.document).map(r=>r.document),cursor:times[times.length-1]};
+}
+function planningDocId_(doc){
+  const id=String(doc.name||'').split('/').pop();
+  if(!/^[A-Za-z0-9_-]{16,80}$/.test(id))throw Error('Identifiant de planning invalide.');
+  return id;
+}
+function synchroniserPlannings_(token,p){
+  const initial='1970-01-01T00:00:00Z';
+  const prev=p.getProperty('planningInboxCursor')||initial,prevDeleted=p.getProperty('planningDeletionCursor')||initial;
+  const changes=planningChanges_(token,'planningSubmissions','updatedAt',['payload','status','createdAt','updatedAt'],prev);
+  const deletions=planningChanges_(token,'planningDeletions','deletedAt',['deletedAt'],prevDeleted);
+  const patch={lastSync:Date.now()};
+  for(const doc of changes.docs){
+    const id=planningDocId_(doc),f=doc.fields||{},payload=(f.payload||{}).stringValue,status=(f.status||{}).stringValue;
+    const createdAt=Date.parse((f.createdAt||{}).timestampValue||''),updatedAt=Date.parse((f.updatedAt||{}).timestampValue||'');
+    if(typeof payload!=='string'||payload.length>85000||!['received','confirmed','done'].includes(status)||!Number.isFinite(createdAt)||!Number.isFinite(updatedAt))throw Error('Planning invalide : synchronisation arrêtée.');
+    const plan=JSON.parse(payload);
+    if(!plan||typeof plan.names!=='string')throw Error('Planning invalide : synchronisation arrêtée.');
+    patch['records/'+id]={payload,status,createdAt,updatedAt};
+  }
+  for(const doc of deletions.docs)patch['records/'+planningDocId_(doc)]=null;
+  checked_(RTDB+'/planningInbox.json','patch',patch,token,'Écriture de la boîte de réception privée');
+  p.setProperties({planningInboxCursor:changes.cursor,planningDeletionCursor:deletions.cursor});
+  return {updated:changes.docs.length,deleted:deletions.docs.length};
+}
+// Run only when setting up the private inbox or checking synchronization. No content is logged.
+function synchroniserPlannings(){
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const x=synchroniserPlannings_(ScriptApp.getOAuthToken(),PropertiesService.getScriptProperties());
+    console.log('Synchronisation privée : '+x.updated+' planning(s) actualisé(s), '+x.deleted+' suppression(s) répercutée(s).');
+  }finally{lock.releaseLock();}
+}
+
+function diagnosticAppareils(){
+ const t=ScriptApp.getOAuthToken();
+ const d=Object.values(devices_(t)).filter(x=>x&&typeof x.token==='string');
+ const pending=d.filter(x=>x.testRequestedAt>(x.testSentAt||0)).length;
+ const sent=d.filter(x=>x.testSentAt&&x.testSentAt>=x.testRequestedAt).length;
+ const health=checked_(RTDB+'/launcherNotifications/service.json','get',undefined,t,'État du service');
+ console.log('Appareils inscrits : '+d.length+' ; tests en attente : '+pending+' ; tests acceptés par Firebase : '+sent+' ; dernière surveillance : '+(health&&health.lastCheck?new Date(health.lastCheck).toISOString():'aucune'));
 }
