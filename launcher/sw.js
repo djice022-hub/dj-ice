@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-launcher-v3';
-const ASSETS=['./','./index.html','./style.css?v=3','./app.js?v=2','./notifications.js?v=1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='djice-launcher-v4';
+const ASSETS=['./','./index.html','./style.css?v=3','./app.js?v=2','./notifications.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
@@ -51,6 +51,6 @@ try{
     const labels={quote:['Nouvelle demande de devis','Ouvre ton administration DJ ICE pour consulter la demande.'],planning:['Nouveau planning reçu','Ouvre ton administration DJ ICE pour consulter le planning.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
     const kind=payload.data?.kind;if(!Object.hasOwn(labels,kind))return;
     const [title,body]=labels[kind];
-    return self.registration.showNotification(title,{body,icon:new URL('./icon-192.png',root).href,badge:new URL('./icon-192.png',root).href,tag:'djice-'+kind,data:{kind}});
+    return self.registration.showNotification(title,{body,icon:new URL('./icon-192.png',root).href,badge:new URL('./notification-badge.png',root).href,tag:'djice-'+kind,data:{kind}});
   });
 }catch(e){console.warn('DJ ICE : service de notifications indisponible.');}

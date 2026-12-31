@@ -35,7 +35,7 @@
   }
   function show(reg,type){
     const labels={quote:['Nouvelle demande de devis','Ouvre ton administration DJ ICE pour consulter la demande.'],planning:['Nouveau planning reçu','Ouvre ton administration DJ ICE pour consulter le planning.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
-    const [title,body]=labels[type];return reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'djice-'+type,data:{kind:type}});
+    const [title,body]=labels[type];return reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./notification-badge.png',tag:'djice-'+type,data:{kind:type}});
   }
   function deviceRef(a){const id=readId();return id?a.ref(a.db,'launcherNotifications/devices/'+id):null;}
   async function refresh(){
