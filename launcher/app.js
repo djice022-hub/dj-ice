@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
 const icons={
+ external:'<path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/>',
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18M10 13v2h4v-2"/>',
@@ -40,44 +41,55 @@ const apps=[
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('djice-launcher:'+key))??fallback}catch{return fallback}};
 const write=(k,v)=>{try{localStorage.setItem('djice-launcher:'+k,JSON.stringify(v))}catch{}};
 const initial=read('favorites',[]);let favorites=new Set(Array.isArray(initial)?initial.filter(id=>apps.some(a=>a.id===id)):[]);
-let filter='all',last=read('last',null);const search=document.getElementById('search'),grid=document.getElementById('apps'),empty=document.getElementById('empty');
-const labels={all:'Toutes les applications',management:'Gestion',animation:'Animations',favorites:'Favoris'};
-function remember(id){if(apps.some(a=>a.id===id)){last=id;write('last',id);quick();}}
-function quick(){const item=apps.find(x=>x.id===last)||apps[0];const link=document.getElementById('quick-link');link.href=item.url;link.dataset.open=item.id;document.getElementById('quick-text').textContent=last&&apps.some(x=>x.id===last)?'Reprendre : '+item.name:'Ouvrir mon administration';}
+const search=document.getElementById('search'), empty=document.getElementById('empty');
+const groups={management:document.getElementById('management-apps'),animation:document.getElementById('animation-apps')};
+const labels={management:'Gestion',animation:'Animations'};
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
+const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
+function remember(id){if(apps.some(a=>a.id===id))write('last',id);}
 function render(){
- const q=normalized(search.value.trim());
- const items=apps.filter(a=>(filter==='all'||filter==='favorites'&&favorites.has(a.id)||a.category===filter)&&(!q||normalized(a.name+' '+a.desc+' '+labels[a.category]).includes(q)));
- document.querySelectorAll('[data-filter]').forEach(btn=>{const selected=btn.dataset.filter===filter;btn.classList.toggle('active',selected);btn.setAttribute('aria-pressed',String(selected));});
- document.getElementById('section-title').textContent=labels[filter];
- document.getElementById('result-count').textContent=items.length+' application'+(items.length!==1?'s':'')+(q?' trouvée'+(items.length!==1?'s':''):'');
- document.getElementById('total-count').textContent=apps.length;document.getElementById('favorites-count').textContent=favorites.size;
- grid.replaceChildren();
- items.forEach(item=>{
-   const card=document.createElement('article');card.className='app-card';card.style.setProperty('--accent',item.accent);
-   const top=document.createElement('div');top.className='card-top';
-   const ic=document.createElement('div');ic.className='app-icon';ic.innerHTML=svg(item.icon);
-   const fav=document.createElement('button');fav.className='favorite';fav.type='button';fav.innerHTML=svg('star');fav.dataset.favorite=item.id;fav.setAttribute('aria-label',(favorites.has(item.id)?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.name);fav.title=favorites.has(item.id)?'Retirer des favoris':'Ajouter aux favoris';fav.setAttribute('aria-pressed',String(favorites.has(item.id)));
-   top.append(ic,fav);
-   const body=document.createElement('div');body.className='card-body';const title=document.createElement('h3');title.textContent=item.name;const desc=document.createElement('p');desc.textContent=item.desc;body.append(title,desc);
-   const link=document.createElement('a');link.className='open-app';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.dataset.open=item.id;link.setAttribute('aria-label','Ouvrir '+item.name+' dans un nouvel onglet');link.innerHTML='Ouvrir '+svg('arrow');
-   card.append(top,body,link);grid.append(card);
- });
- empty.hidden=items.length!==0;
- document.getElementById('empty-title').textContent=filter==='favorites'&&!q?'Aucun favori':'Aucun résultat';
- document.getElementById('empty-text').textContent=filter==='favorites'&&!q?'Clique sur l’étoile d’une application pour l’ajouter ici.':'Essaie une autre recherche ou affiche toutes les applications.';
+  const q=normalized(search.value.trim());
+  let count=0;
+  Object.values(groups).forEach(group=>group.replaceChildren());
+  apps.filter(item=>!q||normalized(item.name+' '+item.desc+' '+labels[item.category]).includes(q)).forEach(item=>{
+    count++;
+    const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
+    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.url;link.dataset.open=item.id;
+    link.title=item.desc;
+    if(item.id==='admin'){link.classList.add('active');link.setAttribute('aria-current','page');}
+    else{link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir '+item.name+' dans un nouvel onglet');}
+    const icon=document.createElement('span');icon.className='nav-icon';icon.innerHTML=svg(item.icon);
+    const name=document.createElement('span');name.className='app-name';name.textContent=item.name;
+    link.append(icon,name);row.append(link);
+    const fav=document.createElement('button');fav.className='favorite nav-favorite';fav.type='button';fav.innerHTML=svg('star');fav.dataset.favorite=item.id;
+    fav.setAttribute('aria-label',(favorites.has(item.id)?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.name);
+    fav.title=favorites.has(item.id)?'Retirer des favoris':'Ajouter aux favoris';fav.setAttribute('aria-pressed',String(favorites.has(item.id)));
+    row.append(fav);groups[item.category].append(row);
+  });
+  for(const [category,group] of Object.entries(groups))document.getElementById(category+'-group').hidden=!group.childElementCount;
+  empty.hidden=count!==0;
 }
 document.addEventListener('click',e=>{
- const button=e.target.closest('[data-filter]');
- if(button){filter=button.dataset.filter;render();return;}
- const fav=e.target.closest('[data-favorite]');
- if(fav){const id=fav.dataset.favorite;if(favorites.has(id))favorites.delete(id);else favorites.add(id);write('favorites',[...favorites]);render();const next=grid.querySelector('[data-favorite="'+id+'"]');if(next)next.focus();return;}
- const open=e.target.closest('[data-open]');if(open)remember(open.dataset.open);
+  const fav=e.target.closest('[data-favorite]');
+  if(fav){const id=fav.dataset.favorite;if(favorites.has(id))favorites.delete(id);else favorites.add(id);write('favorites',[...favorites]);render();document.querySelector('[data-favorite="'+id+'"]')?.focus();return;}
+  const open=e.target.closest('[data-open]');if(!open)return;
+  remember(open.dataset.open);
+  if(open.dataset.open==='admin'){
+    // Keep the live administration session and its unsaved changes in place.
+    if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();frame.focus();}
+  }
 });
 search.addEventListener('input',render);
-document.getElementById('clear').addEventListener('click',()=>{filter='all';search.value='';render();search.focus()});
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();search.focus()}else if(e.key==='Escape'&&document.activeElement===search){search.value='';render()}});
-function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';}
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable){e.preventDefault();search.focus()}else if(e.key==='Escape'&&document.activeElement===search){search.value='';render()}});
+let frameLoaded=false;
+if(!window.DJICE_NOTIFICATIONS_ONLY){
+  frame.addEventListener('load',()=>{
+    frameLoaded=true;
+    workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
+  });
+  frame.src='../admin.html?launcher=1';
+}
+function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
 let prompt=null;const install=document.getElementById('install'),dialog=document.getElementById('install-dialog');
 function installed(){return window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: window-controls-overlay)').matches}
@@ -87,7 +99,8 @@ window.addEventListener('appinstalled',()=>{prompt=null;install.hidden=true;dial
 install.addEventListener('click',async()=>{if(prompt){const event=prompt;prompt=null;try{await event.prompt();await event.userChoice;updateInstall();return}catch{}}dialog.showModal()});
 document.getElementById('close-dialog').onclick=document.getElementById('dialog-ok').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-updateInstall();quick();render();
+updateInstall();render();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
 })();
+
 

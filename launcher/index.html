@@ -20,61 +20,48 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   document.title='DJ ICE Notifications';
 }
 </script>
-<link rel="stylesheet" href="style.css?v=5">
-<script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script src="app.js?v=3" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
 </head>
 <body>
-<div class="shell">
+<div class="shell workspace-shell">
 <aside class="sidebar">
   <a class="brand" href="./" aria-label="DJ ICE Launcher, accueil">
     <img src="icon-192.png" alt="Logo DJ ICE" width="56" height="56">
     <div><strong>DJ ICE</strong><span>LAUNCHER</span></div>
   </a>
-  <nav aria-label="Catégories d’applications">
-    <p class="nav-caption">ESPACE DE TRAVAIL</p>
-    <button class="nav-item active" type="button" data-filter="all" aria-pressed="true"><span class="nav-icon" data-icon="grid"></span>Toutes les applications<span class="count" id="total-count"></span></button>
-    <button class="nav-item" type="button" data-filter="management" aria-pressed="false"><span class="nav-icon" data-icon="briefcase"></span>Gestion</button>
-    <button class="nav-item" type="button" data-filter="animation" aria-pressed="false"><span class="nav-icon" data-icon="music"></span>Animations</button>
-    <button class="nav-item" type="button" data-filter="favorites" aria-pressed="false"><span class="nav-icon" data-icon="star"></span>Favoris<span class="count" id="favorites-count"></span></button>
+  <div class="sidebar-tools">
+    <label class="search"><span data-icon="search" aria-hidden="true"></span><input id="search" type="search" placeholder="Rechercher une application" aria-label="Rechercher une application" autocomplete="off"></label>
+  </div>
+  <nav class="application-nav" aria-label="Toutes les applications">
+    <section id="management-group" class="nav-group">
+      <p class="nav-caption">GESTION</p>
+      <div id="management-apps" class="nav-list"></div>
+    </section>
+    <section id="animation-group" class="nav-group">
+      <p class="nav-caption">ANIMATIONS</p>
+      <div id="animation-apps" class="nav-list"></div>
+    </section>
+    <p id="empty" class="nav-empty" role="status" hidden>Aucune application trouvée.</p>
+    <noscript><ul class="noscript"><li><a href="../admin.html">Administration DJ ICE</a></li><li><a href="../">Site internet</a></li><li><a href="../../Planning-de-Soir-e/">Planning de soirée</a></li><li><a href="../../photobooth-dj-ice/">Photobooth</a></li><li><a href="../../karaok-dj-ice/game-center/">Game Center</a></li></ul></noscript>
   </nav>
   <div class="sidebar-bottom">
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.6</p>
+    <p class="version">DJ ICE · Launcher 1.7</p>
   </div>
 </aside>
-<main>
-<header class="topbar">
-  <div><p class="eyebrow">DJ ICE</p><h1 id="page-title">Mes applications</h1></div>
-  <label class="search"><span data-icon="search" aria-hidden="true"></span><input id="search" type="search" placeholder="Rechercher une application" aria-label="Rechercher une application" autocomplete="off"><kbd>/</kbd></label>
-</header>
-<section class="welcome" id="welcome" aria-label="Accès rapide">
-  <div class="welcome-copy">
-    <p class="eyebrow">TON ESPACE DE TRAVAIL</p>
-    <h2>Prépare. Lance.<br><em>Anime.</em></h2>
-    <p>Un accès rapide à tous tes outils DJ ICE, avant et pendant tes prestations.</p>
-    <a class="primary-btn" id="quick-link" href="https://djice022-hub.github.io/dj-ice/admin.html" target="_blank" rel="noopener noreferrer" data-open="admin"><span data-icon="arrow"></span><span id="quick-text">Ouvrir mon administration</span></a>
+<main class="admin-workspace" aria-label="Administration DJ ICE">
+  <div class="workspace-bar">
+    <p id="workspace-status" class="workspace-status" role="status">Chargement de l’administration…</p>
+    <a class="workspace-external" href="../admin.html" target="_blank" rel="noopener noreferrer" title="Ouvrir l’administration dans un nouvel onglet">Ouvrir séparément <span data-icon="external"></span></a>
   </div>
-  <div class="hero-logo"><div class="halo"></div><img src="icon-512.png" alt="" width="230" height="230"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span></div>
-  <div class="hero-angle"></div>
-</section>
-<div class="filter-head">
-  <div><h2 id="section-title">Toutes les applications</h2><p id="result-count" aria-live="polite"></p></div>
-  <div class="chips" aria-label="Filtrer les applications">
-    <button type="button" class="chip active" data-filter="all" aria-pressed="true">Tout</button>
-    <button type="button" class="chip" data-filter="management" aria-pressed="false">Gestion</button>
-    <button type="button" class="chip" data-filter="animation" aria-pressed="false">Animations</button>
-    <button type="button" class="chip" data-filter="favorites" aria-pressed="false">Favoris</button>
-  </div>
-</div>
-<section id="apps" class="app-grid" aria-label="Applications"></section>
-<div id="empty" class="empty" hidden><span data-icon="search"></span><h2 id="empty-title">Aucun résultat</h2><p id="empty-text"></p><button id="clear" class="secondary-btn" type="button">Afficher toutes les applications</button></div>
-<noscript><section class="noscript"><h2>Accès direct aux applications</h2><ul><li><a href="https://djice022-hub.github.io/dj-ice/">Site DJ ICE</a></li><li><a href="https://djice022-hub.github.io/dj-ice/admin.html">Administration</a></li><li><a href="https://djice022-hub.github.io/Planning-de-Soir-e/">Planning</a></li><li><a href="https://djice022-hub.github.io/photobooth-dj-ice/">Photobooth</a></li><li><a href="https://djice022-hub.github.io/karaok-dj-ice/game-center/">Game Center</a></li></ul></section></noscript>
-<footer><span>DJ ICE</span><span>Les applications s'ouvrent dans un nouvel onglet. Leurs connexions et données restent indépendantes.</span></footer>
+  <iframe id="admin-workspace-frame" class="admin-workspace-frame" title="Administration DJ ICE"></iframe>
+  <noscript><p>Active JavaScript ou <a href="../admin.html">ouvre directement ton administration</a>.</p></noscript>
 </main>
 </div>
 <main id="mobile-notifications" class="notification-mobile" aria-label="DJ ICE Notifications">
@@ -138,5 +125,6 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
 </dialog>
 </body>
 </html>
+
 
 

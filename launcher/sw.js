@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-launcher-v7';
-const ASSETS=['./','./index.html','./style.css?v=5','./app.js?v=2','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v8';
+const ASSETS=['./','./index.html','./style.css?v=6','./app.js?v=3','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
@@ -57,4 +57,5 @@ try{
     return self.registration.showNotification(title,{body,icon:new URL('./icon-192.png',root).href,badge:new URL('./notification-badge.png',root).href,tag:'djice-'+kind,data:{kind}});
   });
 }catch(e){console.warn('DJ ICE : service de notifications indisponible.');}
+
 
