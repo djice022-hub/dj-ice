@@ -568,6 +568,29 @@
     "planningInbox": {
       ".read": "auth != null && root.child('adminUid').val() === auth.uid",
       ".write": false
+    },
+    "planningWorkspace": {
+      ".read": "auth != null && root.child('adminUid').val() === auth.uid",
+      ".write": false
+    },
+    "planningOperations": {
+      ".read": "auth != null && root.child('adminUid').val() === auth.uid",
+      "$operationId": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid && !data.exists() && newData.exists() && $operationId.matches(/^[A-Za-z0-9_-]{20}$/)",
+        ".validate": "newData.hasChildren(['type','payload','createdAt'])",
+        "type": {
+          ".validate": "newData.isString() && (newData.val() === 'push' || newData.val() === 'status' || newData.val() === 'delete')"
+        },
+        "payload": {
+          ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 100000"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() >= now - 60000 && newData.val() <= now + 60000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
