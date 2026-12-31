@@ -9,8 +9,10 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=1">
-<script src="app.js?v=1" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script src="app.js?v=2" defer></script>
+<script src="../firebase-config.js" defer></script>
+<script src="notifications.js?v=1" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -28,8 +30,9 @@
   </nav>
   <div class="sidebar-bottom">
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
+    <button id="notify-open" class="install-button notification-button" type="button"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 1.1</p>
+    <p class="version">DJ ICE · Launcher 1.2</p>
   </div>
 </aside>
 <main>
@@ -72,5 +75,24 @@
   <p class="note">Le lanceur s'ouvre aussi sans Internet après sa première ouverture en ligne. Les applications lancées ont leurs propres besoins de connexion.</p>
   <button type="button" class="primary-btn" id="dialog-ok">Compris</button>
 </dialog>
+<dialog id="notify-dialog">
+<div class="dialog-header"><img src="icon-192.png" alt="" width="52" height="52"><button type="button" id="notify-close" aria-label="Fermer">×</button></div>
+<h2>Notifications DJ ICE</h2>
+<p>Reçois une alerte sur cet appareil pour les nouveaux devis et plannings, sans afficher les informations de tes clients.</p>
+<p id="notify-status" class="note" role="status">Connecte-toi avec le compte de l’Administration DJ ICE.</p>
+<form id="notify-login" class="notification-form">
+<label>Adresse e-mail<input id="notify-email" type="email" autocomplete="username" required></label>
+<label>Mot de passe<input id="notify-password" type="password" autocomplete="current-password" required></label>
+<button id="notify-signin" class="primary-btn" type="submit">Se connecter</button>
+</form>
+<div class="notification-actions">
+<button id="notify-enable" class="primary-btn" type="button" hidden>Activer les notifications</button>
+<button id="notify-test" class="secondary-btn" type="button" hidden>Envoyer une notification de test</button>
+<button id="notify-disable" class="secondary-btn" type="button" hidden>Désactiver sur cet appareil</button>
+<button id="notify-logout" class="secondary-btn" type="button" hidden>Se déconnecter</button>
+</div>
+<p class="notification-help">Vérification toutes les cinq minutes lorsque le service gratuit est actif. Une connexion Internet et l’autorisation Android sont nécessaires.</p>
+</dialog>
 </body>
 </html>
+

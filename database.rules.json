@@ -537,6 +537,34 @@
           ".validate": "($slot === 'devis' || $slot === 'contrat' || $slot === 'acompte' || $slot === 'autre') && newData.isString() && newData.val().length >= 8 && newData.val().length <= 2796204 && newData.val().beginsWith('JVBERi0')"
         }
       }
+    },
+  "launcherNotifications": {
+    ".read": "auth != null && root.child('adminUid').val() === auth.uid",
+    "devices": {
+      "$device": {
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid && $device.matches(/^[a-f0-9-]{36}$/)",
+        ".validate": "newData.hasChildren(['token','updatedAt'])",
+        "token": {
+          ".validate": "newData.isString() && newData.val().length > 20 && newData.val().length <= 4096"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 86400000"
+        },
+        "testRequestedAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "testSentAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "service": {
+      ".write": false
     }
   }
+  }
 }
+

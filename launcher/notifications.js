@@ -1,0 +1,91 @@
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id);
+  const dialog=$('notify-dialog'), status=$('notify-status'), form=$('notify-login');
+  const activate=$('notify-enable'), disable=$('notify-disable'), test=$('notify-test');
+  const config=window.DJICE_FIREBASE;
+  const vapid='BLjMPecNCfr7YlKRXoL9GafOWa7n213fcw5Lmh0oXGMrnjYILWRCd7x-M9Bp8rLah7PPkL7Buwth4n27fbTV-fA';
+  const sdk='https://www.gstatic.com/firebasejs/13.5.1/';
+  let api, loading, authorized=false, device=null, busy=false, subscribed=false;
+  const key='djice-launcher:notification-device';
+  const readId=()=>{try{return localStorage.getItem(key)}catch{return null}};
+  const setId=id=>{try{localStorage.setItem(key,id);return localStorage.getItem(key)===id}catch{return false}};
+  const tell=(text)=>{status.textContent=text};
+  function render(){
+    form.hidden=authorized;$('notify-logout').hidden=!authorized;activate.hidden=!authorized;disable.hidden=!authorized;test.hidden=!authorized;
+    activate.disabled=busy;disable.disabled=busy||!device;test.disabled=busy||!device||Notification.permission!=='granted';
+    $('notify-signin').disabled=busy;
+  }
+  async function load(){
+    if(api)return api;
+    if(!loading)loading=(async()=>{
+      if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))throw Error('Navigateur incompatible avec les notifications.');
+      const [a,u,d,m]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js','firebase-messaging.js'].map(x=>import(sdk+x)));
+      if(!(await m.isSupported()))throw Error('Notifications non prises en charge sur cet appareil.');
+      const app=a.initializeApp(config,'launcher-notifications');
+      const auth=u.initializeAuth(app,{persistence:u.inMemoryPersistence});
+      const db=d.getDatabase(app), messaging=m.getMessaging(app);
+      const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+      if(!reg.active)await navigator.serviceWorker.ready;
+      api={...u,...d,...m,auth,db,messaging,reg};
+      m.onMessage(messaging,p=>{const type=p.data?.kind;if(['quote','planning','test'].includes(type))show(api.reg,type).catch(()=>{});});
+      return api;
+    })().catch(e=>{loading=null;throw e;});
+    return loading;
+  }
+  function show(reg,type){
+    const labels={quote:['Nouvelle demande de devis','Ouvre ton administration DJ ICE pour consulter la demande.'],planning:['Nouveau planning reçu','Ouvre ton administration DJ ICE pour consulter le planning.'],test:['DJ ICE — Notification de test','Les notifications DJ ICE fonctionnent sur cet appareil.']};
+    const [title,body]=labels[type];return reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'djice-'+type,data:{kind:type}});
+  }
+  function deviceRef(a){const id=readId();return id?a.ref(a.db,'launcherNotifications/devices/'+id):null;}
+  async function refresh(){
+    if(!authorized)return;const a=await load(),ref=deviceRef(a);
+    device=ref?(await a.get(ref)).val():null;
+    const service=(await a.get(a.ref(a.db,'launcherNotifications/service'))).val();
+    const online=service&&Date.now()-service.lastCheck<20*60*1000;
+    subscribed=!!device&&Notification.permission==='granted';
+    tell((subscribed?'Cet appareil est inscrit aux notifications.':device?'Notifications bloquées par le navigateur.':'Aucune notification activée sur cet appareil.')+' '+(online?'Service de suivi opérationnel lors de sa dernière vérification.':'Service de suivi non vérifié ou en attente de configuration.'));
+    render();
+  }
+  function error(e){tell(e?.code==='auth/invalid-credential'||e?.code==='auth/wrong-password'?'Adresse e-mail ou mot de passe incorrect.':e?.code==='PERMISSION_DENIED'||e?.code==='permission-denied'?'Accès réservé à l’administrateur DJ ICE. Si ton compte est correct, vérifie les règles Firebase.':'Impossible de terminer l’action. '+(String(e?.message||'').includes('Notifications')?' '+e.message:'Vérifie Internet, les autorisations du navigateur et la configuration Firebase.'));}
+  async function operation(fn){if(busy)return;busy=true;render();try{await fn()}catch(e){error(e)}finally{busy=false;render();}}
+  $('notify-open').addEventListener('click',()=>{dialog.showModal();if(authorized)operation(refresh);else tell('Connecte-toi avec le compte de l’Administration DJ ICE.');});
+  $('notify-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  form.addEventListener('submit',e=>{e.preventDefault();operation(async()=>{
+    tell('Connexion sécurisée…');const a=await load();
+    const user=(await a.signInWithEmailAndPassword(a.auth,$('notify-email').value.trim(),$('notify-password').value)).user;
+    $('notify-password').value='';
+    try{const admin=(await a.get(a.ref(a.db,'adminUid'))).val();if(admin!==user.uid)throw Error('Accès administrateur requis.');}
+    catch(e){await a.signOut(a.auth);throw e;}
+    authorized=true;await refresh();
+  }).finally(()=>{$('notify-password').value='';});});
+  activate.addEventListener('click',()=>operation(async()=>{
+    if(!authorized)throw Error('Connexion requise.');
+    if(Notification.permission!=='granted'){
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted'){tell('Autorisation refusée. Active les notifications de DJ ICE dans les réglages de Chrome ou Android, puis réessaie.');return;}
+    }
+    tell('Inscription de cet appareil…');const a=await load();
+    let id=readId();if(!id){id=crypto.randomUUID();if(!setId(id))throw Error('Le stockage local est indisponible.');}
+    const token=await a.getToken(a.messaging,{vapidKey:vapid,serviceWorkerRegistration:a.reg});
+    if(!token)throw Error('Aucun jeton de notification.');
+    await a.set(a.ref(a.db,'launcherNotifications/devices/'+id),{token,updatedAt:a.serverTimestamp()});
+    await refresh();
+  }));
+  disable.addEventListener('click',()=>operation(async()=>{
+    if(!authorized)return;const a=await load(),ref=deviceRef(a);
+    if(ref)await a.remove(ref);
+    try{await a.deleteToken(a.messaging);}catch{}
+    device=null;subscribed=false;await refresh();tell('Notifications désactivées pour cet appareil.');
+  }));
+  test.addEventListener('click',()=>operation(async()=>{
+    if(!authorized||!device)return;const a=await load();await a.update(deviceRef(a),{testRequestedAt:a.serverTimestamp()});
+    tell('Test demandé. Le serveur l’enverra à sa prochaine vérification (environ cinq minutes), s’il est actif.');
+  }));
+  $('notify-logout').addEventListener('click',()=>operation(async()=>{
+    if(api)await api.signOut(api.auth);authorized=false;device=null;tell('Déconnecté. Les notifications déjà activées restent actives sur cet appareil.');
+  }));
+  // Session-only credentials, never persisted.
+  render();
+})();
