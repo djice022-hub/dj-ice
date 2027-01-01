@@ -24,5 +24,7 @@ window.DJICE_PLANNING_INBOX=(()=>{
  function bind(){get('search').oninput=render;get('category').onchange=render;get('status').onchange=render;}
  function detach(){epoch++;rows=[];selected='';ready=false;get('search').value='';get('category').value='';get('status').value='';get('info').textContent='Connexion requise.';render();}
  function connect(h){const token=++epoch;get('info').textContent='Chargement sécurisé des plannings…';h.listen(h.db.ref('planningInbox'),snap=>{if(token!==epoch)return;const data=snap.val()||{};ready=!!data.lastSync;rows=Object.entries(data.records||{}).flatMap(([id,v])=>{try{const p=JSON.parse(v.payload);return typeof p?.names==='string'?[{id,p,status:v.status,updatedAt:v.updatedAt||0}]:[];}catch{return [];}}).sort((a,b)=>b.updatedAt-a.updatedAt);get('info').textContent=ready?'Dernière synchronisation : '+new Date(data.lastSync).toLocaleString('fr-FR')+(Date.now()-data.lastSync>20*60000?' · Synchronisation en attente.':''):'En attente de la première synchronisation.';render();},()=>{if(token!==epoch)return;ready=false;rows=[];selected='';get('info').textContent='Réception des plannings indisponible.';render();});}
- return {bind,detach,connect};
+ function openRecord(id){if(typeof id!=='string')return;selected=id;get('search').value='';get('category').value='';get('status').value='';render();get('detail').scrollIntoView({block:'nearest'});}
+ return {bind,detach,connect,openRecord};
 })();
+
