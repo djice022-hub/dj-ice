@@ -311,7 +311,7 @@ if(!window.DJICE_NOTIFICATIONS_ONLY){
     sendAdminWorkspace();
     workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
   });
-  frame.src='../admin.html?launcher=1&v=manager8';
+  frame.src='../admin.html?launcher=1&v=manager9';
 }
 function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();

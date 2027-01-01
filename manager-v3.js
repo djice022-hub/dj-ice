@@ -12,7 +12,7 @@ window.DJICE_MANAGER_V3=(()=>{
  const amount=v=>Number.isSafeInteger(v)&&v>=0?v:0;
  const norm=s=>String(s??'').trim().toLowerCase();
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
- let h=null,epoch=0,data={},ready={},failed={},filter='',selected='',documentId='';
+ let h=null,epoch=0,data={},ready={},failed={},filter='',selected='',documentId='',liveStop=null,liveState=null,projection=null,projectionFailed=false;
  const quoteRows=()=>Object.entries(obj(data.quoteRequests)).filter(([,q])=>q&&typeof q.name==='string').map(([id,q])=>({id,q})).sort((a,b)=>(b.q.createdAt||0)-(a.q.createdAt||0));
  function planRows(){return Object.entries(obj(data.planningInbox?.records)).flatMap(([id,r])=>{try{const p=JSON.parse(r.payload);return typeof p?.names==='string'?[{id,p,status:r.status,updatedAt:r.updatedAt||0}]:[]}catch{return []}}).sort((a,b)=>b.updatedAt-a.updatedAt)}
  // Exact email + event date is only a suggested association, never written or merged.
@@ -90,8 +90,9 @@ window.DJICE_MANAGER_V3=(()=>{
   target.append(stats,panel('Règlements par prestation',rows));if(ready.quoteMeta&&accepted.some(x=>!data.quoteMeta?.[x.id]))target.append(note('Certains devis acceptés n’ont pas encore de montant renseigné.'))
  }
  function render(){home();clients();docs();finances()}
- function detach(){epoch++;h=null;data={};ready={};failed={};selected='';documentId='';filter='';for(const id of ['manager-home-content','manager-clients-content','manager-docs-content','manager-finances-content'])$(id)?.replaceChildren();if($('manager-client-search'))$('manager-client-search').value=''}
- function connect(ctx){detach();h=ctx;const token=epoch;render();for(const key of keys)ctx.listen(ctx.db.ref(key),s=>{if(token!==epoch)return;data[key]=obj(s.val());ready[key]=key==='planningInbox'?!!data[key].lastSync:true;failed[key]=false;render()},()=>{if(token!==epoch)return;delete data[key];ready[key]=false;failed[key]=true;render()})}
+ function detach(){epoch++;if(liveStop)liveStop();liveStop=null;liveState=null;projection=null;projectionFailed=false;h=null;data={};ready={};failed={};selected='';documentId='';filter='';for(const id of ['manager-home-content','manager-clients-content','manager-docs-content','manager-finances-content'])$(id)?.replaceChildren();if($('manager-client-search'))$('manager-client-search').value=''}
+ function refreshPlans(){const direct=liveState?.records;if(direct){data.planningInbox={records:direct,lastSync:liveState.lastSync};ready.planningInbox=true;failed.planningInbox=false;}else{data.planningInbox=obj(projection);ready.planningInbox=!!data.planningInbox.lastSync;failed.planningInbox=projectionFailed;}render();}
+ function connect(ctx){detach();h=ctx;const token=epoch;render();liveStop=window.DJICE_PLANNING_LIVE?.subscribe(s=>{if(token!==epoch)return;liveState=s;refreshPlans();});for(const key of keys)ctx.listen(ctx.db.ref(key),s=>{if(token!==epoch)return;if(key==='planningInbox'){projection=s.val();projectionFailed=false;refreshPlans();return;}data[key]=obj(s.val());ready[key]=true;failed[key]=false;render()},()=>{if(token!==epoch)return;if(key==='planningInbox'){projection=null;projectionFailed=true;refreshPlans();return;}delete data[key];ready[key]=false;failed[key]=true;render()})}
  function bind(){const search=$('manager-client-search');if(search)search.addEventListener('input',()=>{filter=search.value;clients()});$('manager-v3-backup')?.addEventListener('click',()=>h?.backup());$('manager-v3-auto')?.addEventListener('click',()=>h?.autoBackup())}
  return {bind,connect,detach};
 })();
