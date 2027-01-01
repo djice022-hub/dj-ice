@@ -5,10 +5,10 @@ let listeners=[],sessionGeneration=0,photosReady=false,reviewsReady=false,photoC
 let homePhotosReady=false,homePhotos=[];
 let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
 let planningLayoutCleanup=()=>{},pendingQuotePlanning=null;
-const managerPanels=Object.freeze({dashboard:'manager-home-panel',calendar:'calendar-panel',planning:'planning-panel',quotes:'quotes-panel',clients:'manager-clients-panel',docs:'manager-docs-panel',payments:'manager-finances-panel',settings:'manager-settings-panel'});
+const managerPanels=Object.freeze({dashboard:'manager-home-panel',calendar:'calendar-panel',planning:'planning-panel',quotes:'quotes-panel',clients:'manager-clients-panel',docs:'manager-docs-panel',payments:'manager-finances-panel',settings:'manager-settings-panel',legacyplanning:'manager-legacy-planning-panel'});
 const managerLocal=new Set(['local','events','gear','prep','agenda','plans']);
-const managerNames={dashboard:'Bonjour Thomas !',calendar:'Calendrier',planning:'Plannings reçus',quotes:'Demandes de devis',clients:'Dossiers clients',docs:'Documents',payments:'Finances',settings:'Paramètres'};
-const connectedDescriptions={dashboard:'Retrouve tes véritables demandes, plannings et réservations dans un seul espace.',calendar:'Les réservations acceptées et les disponibilités de ton site.',planning:'Retrouve les plannings transmis par tes clients.',quotes:'Gère les demandes reçues directement depuis ton site.',clients:'Les dossiers reçus, les plannings associés et les paiements.',docs:'Documents PDF enregistrés dans les dossiers privés.',payments:'Acomptes, encaissements et soldes des devis acceptés.',settings:'Sauvegardes et accès à tes anciennes données locales.'};
+const managerNames={dashboard:'Bonjour Thomas !',calendar:'Calendrier',planning:'Plannings reçus',quotes:'Demandes de devis',clients:'Dossiers clients',docs:'Documents',payments:'Finances',settings:'Paramètres',legacyplanning:'Préparer un planning'};
+const connectedDescriptions={dashboard:'Retrouve tes véritables demandes, plannings et réservations dans un seul espace.',calendar:'Les réservations acceptées et les disponibilités de ton site.',planning:'Retrouve les plannings transmis par tes clients.',quotes:'Gère les demandes reçues directement depuis ton site.',clients:'Les dossiers reçus, les plannings associés et les paiements.',docs:'Documents PDF enregistrés dans les dossiers privés.',payments:'Acomptes, encaissements et soldes des devis acceptés.',settings:'Sauvegardes et accès à tes anciennes données locales.',legacyplanning:'Préparation du planning sélectionné depuis un devis.'};
 let connectedSection='',currentPanel='settings-panel',lastSitePanel='settings-panel';
 const panelSection=id=>Object.keys(managerPanels).find(key=>managerPanels[key]===id)||'';
 function updateWorkspaceChrome(id){
@@ -88,7 +88,7 @@ function flushPendingQuote(){
   if(bridge?.queueQuote?.(pendingQuotePlanning)){pendingQuotePlanning=null;}
 }
 function openPlanningFromQuote(payload){
-  requireAdmin();pendingQuotePlanning=payload;$('planning-advanced').open=true;selectPanel('manager-settings-panel');flushPendingQuote();
+  requireAdmin();pendingQuotePlanning=payload;$('planning-advanced').open=true;selectPanel('manager-legacy-planning-panel');flushPendingQuote();
   status('Espace DJ ouvert. Les dossiers utilisent votre connexion administrateur.');
   $('planning-advanced').scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -156,7 +156,7 @@ function selectPanel(id,notify=true){
   updateWorkspaceChrome(id);
   document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);
   document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.panel===id;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-  if(id==='manager-settings-panel'&&authorized&&$('planning-advanced').open)mountPlanning();
+  if(id==='manager-legacy-planning-panel'&&authorized&&$('planning-advanced').open)mountPlanning();
   if(notify&&connectedSection&&window.parent!==window)window.parent.postMessage({type:'DJICE_ADMIN_PANEL_CHANGED',section:connectedSection},location.origin);
 }
 function hydrateSettings(data){for(const input of document.querySelectorAll('[data-setting]')){const v=data[input.dataset.setting];if(input.type==='checkbox')input.checked=v;else input.value=v;}renderOrder();settingsDirty=false;}
