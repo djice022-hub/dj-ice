@@ -88,9 +88,9 @@ function flushPendingQuote(){
   if(bridge?.queueQuote?.(pendingQuotePlanning)){pendingQuotePlanning=null;}
 }
 function openPlanningFromQuote(payload){
-  requireAdmin();pendingQuotePlanning=payload;$('planning-advanced').open=true;selectPanel('planning-panel');flushPendingQuote();
+  requireAdmin();pendingQuotePlanning=payload;$('planning-advanced').open=true;selectPanel('manager-settings-panel');flushPendingQuote();
   status('Espace DJ ouvert. Les dossiers utilisent votre connexion administrateur.');
-  $('planning-panel').scrollIntoView({block:'start',behavior:'smooth'});
+  $('planning-advanced').scrollIntoView({block:'start',behavior:'smooth'});
 }
 let autoBackupHandle=null,autoBackupTimer=null,autoBackupAt=0,autoBackupBusy=false;
 async function collectAdministrationBackup(){
@@ -156,7 +156,7 @@ function selectPanel(id,notify=true){
   updateWorkspaceChrome(id);
   document.querySelectorAll('.view-panel').forEach(p=>p.hidden=p.id!==id);
   document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.panel===id;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-  if(id==='planning-panel'&&authorized&&$('planning-advanced').open)mountPlanning();
+  if(id==='manager-settings-panel'&&authorized&&$('planning-advanced').open)mountPlanning();
   if(notify&&connectedSection&&window.parent!==window)window.parent.postMessage({type:'DJICE_ADMIN_PANEL_CHANGED',section:connectedSection},location.origin);
 }
 function hydrateSettings(data){for(const input of document.querySelectorAll('[data-setting]')){const v=data[input.dataset.setting];if(input.type==='checkbox')input.checked=v;else input.value=v;}renderOrder();settingsDirty=false;}
