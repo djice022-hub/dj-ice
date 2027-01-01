@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111015">
 <meta name="description" content="DJ ICE Launcher : tous les outils de DJ ICE dans un seul espace.">
-<meta name="djice-launcher-version" content="3.6">
+<meta name="djice-launcher-version" content="3.7">
 <title>DJ ICE Launcher</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -21,13 +21,100 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
   document.title='DJ ICE Notifications';
 }
 </script>
+<style>
+/* Inline startup screen: it is independent of the embedded apps and network. */
+#launcher-splash {
+  position:fixed;inset:0;z-index:2147483647;
+  display:grid;place-items:center;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 40%,#32162f 0%,#18101f 36%,#0b090f 80%);
+  color:#faf6fc;text-align:center;cursor:pointer;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  isolation:isolate;
+  animation:launcher-splash-exit .35s 2.05s both;
+}
+#launcher-splash::before,#launcher-splash::after {
+  content:"";position:absolute;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 22% 78%,#9f16812b,transparent 37%),
+             radial-gradient(ellipse at 80% 18%,#e6ae4b22,transparent 33%);
+  animation:launcher-splash-glow 2.4s ease-out both;
+}
+#launcher-splash::after {inset:0;background:linear-gradient(115deg,transparent 42%,#c88bcb0d 50%,transparent 58%);animation:launcher-splash-sweep 2.1s ease-in-out both}
+.launcher-splash-content {display:grid;justify-items:center;gap:clamp(16px,3.8vh,29px);padding:24px;animation:launcher-splash-enter .65s cubic-bezier(.15,.82,.22,1) both}
+.launcher-splash-logo {
+  position:relative;display:grid;place-items:center;width:clamp(132px,23vmin,244px);aspect-ratio:1;
+  border-radius:50%;background:#111015;border:1px solid #e7bf8355;
+  box-shadow:0 0 42px #ac278c44,0 0 90px #e6a84b12;
+}
+.launcher-splash-logo::before {
+  content:"";position:absolute;inset:-11px;border-radius:50%;border:2px solid #e7bf8322;
+  border-top-color:#e7bf83;border-right-color:#a63a9c;
+  animation:launcher-splash-rotate 1.8s linear infinite;
+}
+.launcher-splash-logo::after {content:"";position:absolute;inset:-20px;border:1px solid #e7bf831a;border-radius:50%}
+.launcher-splash-logo img {width:100%;height:100%;display:block;object-fit:contain;border-radius:50%}
+.launcher-splash-title {
+  color:#f0d7a4;font-weight:800;font-size:clamp(16px,3vmin,28px);
+  letter-spacing:.34em;padding-left:.34em;line-height:1;
+  text-shadow:0 0 20px #deac6344;
+}
+.launcher-splash-eq {display:flex;align-items:center;justify-content:center;gap:6px;height:36px;margin-top:-3px}
+.launcher-splash-eq i {
+  display:block;width:4px;height:30px;border-radius:4px;transform:scaleY(.28);
+  background:linear-gradient(180deg,#ae30b6,#e5af55);
+  animation:launcher-splash-beat .72s ease-in-out infinite alternate;
+  animation-delay:var(--delay,0s);
+}
+.launcher-splash-eq i:nth-child(1),.launcher-splash-eq i:nth-child(7){height:15px;--delay:-.35s}
+.launcher-splash-eq i:nth-child(2),.launcher-splash-eq i:nth-child(6){height:22px;--delay:-.12s}
+.launcher-splash-eq i:nth-child(3){--delay:-.47s}
+.launcher-splash-eq i:nth-child(4){height:36px;--delay:-.25s}
+.launcher-splash-eq i:nth-child(5){--delay:-.56s}
+@keyframes launcher-splash-enter {from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes launcher-splash-glow {from{opacity:.35;transform:scale(.88)}to{opacity:1;transform:scale(1.05)}}
+@keyframes launcher-splash-sweep {from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+@keyframes launcher-splash-rotate {to{transform:rotate(360deg)}}
+@keyframes launcher-splash-beat {from{transform:scaleY(.28);opacity:.62}to{transform:scaleY(1);opacity:1}}
+@keyframes launcher-splash-exit {from{opacity:1;visibility:visible}to{opacity:0;visibility:hidden;pointer-events:none}}
+html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#launcher-splash{display:none!important}}
+</style>
 <link rel="stylesheet" href="style.css?v=9">
-<script src="app.js?v=22" defer></script>
+<script src="app.js?v=23" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
 </head>
 <body>
+<div id="launcher-splash" aria-hidden="true">
+  <div class="launcher-splash-content">
+    <div class="launcher-splash-logo"><img src="icon-512.png" alt="" width="244" height="244" fetchpriority="high"></div>
+    <div class="launcher-splash-title">LAUNCHER</div>
+    <div class="launcher-splash-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+<script>
+(()=>{
+  const splash=document.getElementById('launcher-splash');
+  if(!splash)return;
+  // Do not change the mobile notifications flow or force users to wait.
+  if(window.DJICE_NOTIFICATIONS_ONLY||matchMedia('(prefers-reduced-motion: reduce)').matches){splash.remove();return;}
+  let timer;
+  const dismiss=()=>{
+    clearTimeout(timer);
+    document.removeEventListener('keydown',onKey,true);
+    window.removeEventListener('pageshow',onPageShow);
+    splash.remove();
+  };
+  const onKey=event=>{if(event.key==='Escape'||event.key==='Tab')dismiss();};
+  const onPageShow=event=>{if(event.persisted)dismiss();};
+  splash.addEventListener('click',dismiss,{once:true});
+  splash.addEventListener('animationend',event=>{if(event.target===splash&&event.animationName==='launcher-splash-exit')dismiss();});
+  document.addEventListener('keydown',onKey,true);
+  window.addEventListener('pageshow',onPageShow);
+  timer=setTimeout(dismiss,2500);
+})();
+</script>
 <div class="shell workspace-shell">
 <aside class="sidebar" id="launcher-sidebar">
   <div class="sidebar-heading">
@@ -72,7 +159,7 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button" aria-label="Notifications" title="Notifications"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button" aria-label="Installer l’application" title="Installer l’application"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 3.6</p>
+    <p class="version">DJ ICE · Launcher 3.7</p>
   </div>
 </aside>
 <main class="admin-workspace" id="main-workspace" aria-label="Administration DJ ICE">
