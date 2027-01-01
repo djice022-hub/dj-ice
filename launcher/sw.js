@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-launcher-v16';
-const ASSETS=['./','./index.html','./style.css?v=9','./app.js?v=11','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v17';
+const ASSETS=['./','./index.html','./style.css?v=9','./app.js?v=12','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
