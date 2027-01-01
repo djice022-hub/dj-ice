@@ -1,12 +1,12 @@
 'use strict';
-const CACHE='djice-launcher-v28';
-const ASSETS=['./','./index.html','./style.css?v=9','./app.js?v=23','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v29';
+const ASSETS=['./','./index.html','./public-screen.html','./style.css?v=9','./app.js?v=24','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  const page=await fetch(new URL('./index.html?v=launcher37',root),{cache:'no-store'});
-  if(!page.ok||!(await page.clone().text()).includes('app.js?v=23'))throw Error('Nouvelle version du Launcher pas encore disponible');
+  const page=await fetch(new URL('./index.html?v=launcher38',root),{cache:'no-store'});
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v=24'))throw Error('Nouvelle version du Launcher pas encore disponible');
   await cache.addAll(ASSETS.filter(path=>path!=='./'&&path!=='./index.html').map(path=>new Request(new URL(path,root),{cache:'reload'})));
   await cache.put('./',page.clone());await cache.put('./index.html',page);
   await self.skipWaiting();
@@ -16,13 +16,14 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
   if(url.origin!==root.origin||!allowed.has(url.pathname))return;
+  const indexPage=url.pathname===root.pathname||url.pathname===new URL('./index.html',root).pathname;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     try{
       const response=await fetch(event.request,{cache:"no-store"});
-      if(response.ok&&event.request.mode==='navigate'){
+      if(response.ok&&event.request.mode==='navigate'&&indexPage){
         const source=await response.clone().text(),release=Number(source.match(/app\.js\?v=(\d+)/)?.[1])||0;
-        if(release<23){const saved=await cache.match('./');if(saved)return saved;}
+        if(release<24){const saved=await cache.match('./');if(saved)return saved;}
       }
       if(response.ok){try{await cache.put(event.request,response.clone())}catch{}}
       if(response.ok)return response;
@@ -31,7 +32,7 @@ self.addEventListener('fetch',event=>{
     }catch{
       const fallback=await cache.match(event.request,{ignoreSearch:true});
       if(fallback)return fallback;
-      if(event.request.mode==='navigate'){const page=await cache.match('./');if(page)return page}
+      if(event.request.mode==='navigate'&&indexPage){const page=await cache.match('./');if(page)return page}
       return Response.error();
     }
   })());

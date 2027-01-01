@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111015">
 <meta name="description" content="DJ ICE Launcher : tous les outils de DJ ICE dans un seul espace.">
-<meta name="djice-launcher-version" content="3.7">
+<meta name="djice-launcher-version" content="3.8">
 <title>DJ ICE Launcher</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -78,9 +78,18 @@ if(window.DJICE_NOTIFICATIONS_ONLY){
 @keyframes launcher-splash-exit {from{opacity:1;visibility:visible}to{opacity:0;visibility:hidden;pointer-events:none}}
 html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#launcher-splash{display:none!important}}
+
+/* Public projection within the Launcher, with the DJ workspace preserved underneath. */
+#launcher-public-screen{position:fixed;inset:0;z-index:9000;background:#0b0910;overflow:hidden}
+#launcher-public-screen[hidden],.notifications-only #launcher-public-screen{display:none!important}
+#launcher-public-frame{display:block;position:absolute;inset:0;border:0;width:100%;height:100%;background:#0b0910}
+.launcher-public-actions{position:absolute;z-index:2;top:14px;left:14px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 85px);align-items:center}
+.launcher-public-actions button{background:#18151ee8;border:1px solid #554050;color:#f4edf6;border-radius:10px;padding:10px 15px;min-height:44px;font:650 13px system-ui;cursor:pointer}
+.launcher-public-actions button:hover,.launcher-public-actions button:focus-visible{border-color:#e4bf7e;color:#f0d7a4}
+#launcher-public-status{margin:0;padding:10px 14px;border-radius:10px;background:#1f1925;color:#f0d7a4;font-size:13px}
 </style>
 <link rel="stylesheet" href="style.css?v=9">
-<script src="app.js?v=23" defer></script>
+<script src="app.js?v=24" defer></script>
 <script src="../firebase-config.js" defer></script>
 <script src="notifications.js?v=4" defer></script>
 <script src="inbox.js?v=2" defer></script>
@@ -159,7 +168,7 @@ html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!i
     <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connexion Internet</span></div>
     <button id="notify-open" class="install-button notification-button" type="button" aria-label="Notifications" title="Notifications"><span class="nav-icon" data-icon="bell"></span><span>Notifications</span></button>
     <button id="install" class="install-button" type="button" aria-label="Installer l’application" title="Installer l’application"><span class="nav-icon" data-icon="download"></span><span>Installer l’application</span></button>
-    <p class="version">DJ ICE · Launcher 3.7</p>
+    <p class="version">DJ ICE · Launcher 3.8</p>
   </div>
 </aside>
 <main class="admin-workspace" id="main-workspace" aria-label="Administration DJ ICE">
@@ -173,6 +182,15 @@ html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!i
   <noscript><p>Active JavaScript ou <a href="../admin.html">ouvre directement ton administration</a>.</p></noscript>
 </main>
 </div>
+
+<section id="launcher-public-screen" hidden aria-label="Écran public des invités">
+  <iframe id="launcher-public-frame" title="Écran public des invités" src="about:blank" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  <div class="launcher-public-actions">
+    <button id="launcher-public-back" type="button">← Retour régie</button>
+    <button id="launcher-public-secondary" type="button">Deuxième écran</button>
+    <p id="launcher-public-status" role="status" hidden></p>
+  </div>
+</section>
 <main id="mobile-notifications" class="notification-mobile" aria-label="DJ ICE Notifications">
   <header class="notification-mobile-header">
     <img src="icon-192.png" alt="Logo DJ ICE" width="72" height="72">

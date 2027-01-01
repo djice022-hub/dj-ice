@@ -52,6 +52,42 @@ const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLo
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
 const boothFrame=document.getElementById('booth-workspace-frame');
+// Public display: open inside the Launcher by default, never in another browser tab.
+const publicScreen=document.getElementById('launcher-public-screen'),publicFrame=document.getElementById('launcher-public-frame');
+const publicBack=document.getElementById('launcher-public-back'),publicSecond=document.getElementById('launcher-public-secondary'),publicStatus=document.getElementById('launcher-public-status');
+const launcherShell=document.querySelector('.workspace-shell');
+let publicWindow=null,publicReturnFocus=null;
+function openPublicPreview(){
+  if(window.DJICE_NOTIFICATIONS_ONLY)return;
+  if(publicWindow&&!publicWindow.closed){try{publicWindow.focus();return;}catch{}}
+  if(!publicScreen.hidden)return;
+  publicReturnFocus=document.activeElement;
+  publicStatus.hidden=true;
+  publicFrame.src=center+'?ecran=1&v=vinyl2';
+  publicScreen.hidden=false;launcherShell.inert=true;publicBack.focus();
+}
+function closePublicPreview(){
+  if(publicScreen.hidden)return;
+  publicScreen.hidden=true;publicFrame.src='about:blank';launcherShell.inert=false;
+  publicReturnFocus?.focus();publicReturnFocus=null;
+}
+function movePublicToSecondScreen(){
+  // Only an explicit second-screen action requests a separate Launcher window.
+  try{
+    if(!publicWindow||publicWindow.closed)publicWindow=window.open(new URL('public-screen.html?v=vinyl2',location.href).href,'DJICE-launcher-public','popup,width=1280,height=800');
+    if(!publicWindow||publicWindow.closed)throw Error('Fenêtre bloquée');
+    try{publicWindow.focus();}catch{}
+    closePublicPreview();
+  }catch{
+    publicStatus.textContent='Fenêtre bloquée : autorise les fenêtres du Launcher pour utiliser un deuxième écran.';
+    publicStatus.hidden=false;
+  }
+}
+publicBack.addEventListener('click',closePublicPreview);
+publicSecond.addEventListener('click',movePublicToSecondScreen);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!publicScreen.hidden&&!document.fullscreenElement){e.preventDefault();closePublicPreview();}});
+window.DJICELauncherPublic=Object.freeze({open:openPublicPreview});
+// End public display.
 const gameControls=document.getElementById('launcher-game-controls');
 const sidebarToggle=document.getElementById('sidebar-toggle'),sidebarSearch=document.getElementById('sidebar-search'),gameControlsSummary=document.getElementById('game-controls-summary');
 const sidebarViewport=window.matchMedia('(min-width: 481px)');
@@ -167,7 +203,7 @@ function selectWorkspace(id){
   }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
   if(isGame){
     nextGame=id;
-    if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=launcher20';}
+    if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=vinyl2';}
     else applyGameSelection();
   }
   refreshGameControls();render();
