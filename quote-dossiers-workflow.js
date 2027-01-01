@@ -47,7 +47,7 @@ window.DJICE_QUOTES=(()=>{
     for(const d of manual){const b=button('', 'quote-row',()=>hooks.selectPanel('calendar-panel'));const copy=text('div','');copy.append(text('strong','Date réservée'),text('small',date(d)+' · Calendrier'));const days=dayNumber(d)-now;b.append(copy,text('span',days===0?'Aujourd’hui':days===1?'Demain':'Dans '+days+' jours','quote-pill'));out.append(b);}
   }
   function paymentEditor(id){
-    const wrapper=text('section','','quote-subpanel');wrapper.append(text('h3','Acompte et paiements'));
+    const wrapper=text('section','','quote-subpanel');wrapper.dataset.managerFocus='payments';wrapper.append(text('h3','Acompte et paiements'));
     if(!metaReady){wrapper.append(text('p','Suivi des paiements indisponible.'));return wrapper;}
     const p=payment(id),fields=text('div','','form-grid'),inputs={};
     for(const [name,label] of [['total','Montant du devis (€)'],['deposit','Acompte prévu (€)'],['received','Total encaissé (€)']]){
@@ -142,5 +142,7 @@ window.DJICE_QUOTES=(()=>{
   }
   function bookingOwner(day){return bookingsReady?bookings[day]||'':null;}
   function openBooking(day){const id=bookingOwner(day);if(!id)return;selected=id;$('quote-search').value='';$('quote-filter').value='';$('quote-category').value='';hooks.selectPanel('quotes-panel');render();}
-  return {bind,detach,connect,bookingOwner,openBooking,refreshReminders:reminders};
+  function openRequest(id,focus){if(!hooks||typeof id!=='string')return;selected=id;$('quote-search').value='';$('quote-filter').value='';$('quote-category').value='';render();const detail=$('quote-detail');const target=focus==='payments'?detail.querySelector('[data-manager-focus=payments]'):focus==='documents'?detail.querySelector('.dossier'):null;(target||detail).scrollIntoView({block:'nearest'});}
+  return {bind,detach,connect,bookingOwner,openBooking,openRequest,refreshReminders:reminders};
 })();
+
