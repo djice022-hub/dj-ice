@@ -1,12 +1,12 @@
 'use strict';
-const CACHE='djice-launcher-v36';
-const ASSETS=['./','./index.html','./manager.html','./manager.js?v=4','./public-screen.html','./style.css?v=9','./app.js?v=31','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v37';
+const ASSETS=['./','./index.html','./manager.html','./manager.js?v=4','./public-screen.html','./style.css?v=9','./app.js?v=32','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   const page=await fetch(new URL('./index.html?v=launcher40',root),{cache:'no-store'});
-  if(!page.ok||!(await page.clone().text()).includes('app.js?v=31'))throw Error('Nouvelle version du Launcher pas encore disponible');
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v=32'))throw Error('Nouvelle version du Launcher pas encore disponible');
   await cache.addAll(ASSETS.filter(path=>path!=='./'&&path!=='./index.html').map(path=>new Request(new URL(path,root),{cache:'reload'})));
   await cache.put('./',page.clone());await cache.put('./index.html',page);
   await self.skipWaiting();
