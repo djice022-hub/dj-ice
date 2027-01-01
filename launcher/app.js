@@ -32,9 +32,8 @@ const karaoke=root+'karaok-dj-ice/';
 const center=karaoke+'game-center/';
 const apps=[
  {id:'manager',name:'DJ ICE Manager',category:'management',desc:'Gérer les clients, les prestations, les paiements et les brouillons de documents.',url:new URL('manager.html',location.href).href,icon:'briefcase',accent:'#e9c780'},
- {id:'admin',name:'Administration DJ ICE',category:'management',desc:'Gérer les devis, réservations, plannings et contenus du site.',url:root+'dj-ice/admin.html',icon:'admin',accent:'#e9c780'},
+ {id:'admin',name:'Administration DJ ICE',category:'management',desc:'Modifier les contenus du site vitrine.',url:root+'dj-ice/admin.html',icon:'admin',accent:'#e9c780'},
  {id:'website',name:'Site internet',category:'management',desc:'Ouvrir ton site vitrine et vérifier ce que voient tes clients.',url:root+'dj-ice/',icon:'globe',accent:'#c9b6eb'},
- {id:'planning',name:'Planning de soirée',category:'management',desc:'Préparer le déroulement et les moments importants des événements.',url:root+'Planning-de-Soir-e/',icon:'calendar',accent:'#9bcfaf'},
  {id:'photobooth',name:'Photobooth',category:'animation',desc:'Gérer les événements, les photos et ouvrir l’écran des invités.',url:new URL('../../photobooth-dj-ice/?launcher=1',location.href).href,icon:'camera',accent:'#e4a5c7'},
  {id:'gamecenter',name:'Game Center',category:'animation',desc:'Piloter tes jeux, régies et écrans publics depuis un seul endroit.',url:center,icon:'game',accent:'#ebc47c'},
  {id:'karaoke',name:'Karaoké',category:'animation',desc:'Ouvrir la régie karaoké et gérer les inscriptions.',url:karaoke+'?regie=1',icon:'mic',accent:'#efad94'},
@@ -57,7 +56,7 @@ let managerFrame=document.getElementById('manager-workspace-frame');
 if(!managerFrame){managerFrame=document.createElement('iframe');managerFrame.id='manager-workspace-frame';managerFrame.className='admin-workspace-frame';managerFrame.title='DJ ICE Manager';managerFrame.hidden=true;frame.after(managerFrame);}
 let managerStarted=false,managerLoaded=false,managerSection='dashboard',pendingManagerLocal='';
 const managerConnected=new Set(['calendar','planning','quotes']);
-const managerLocal=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings']);
+const managerLocal=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings','agenda','plans']);
 const allManagerSections=new Set([...managerConnected,...managerLocal]);
 const sectionFromHash=()=>{const h=location.hash;if(h==='#manager')return 'dashboard';const k=h.startsWith('#manager-')?h.slice(9):'';return allManagerSections.has(k)?k:'';};
 const managerHash=k=>k==='dashboard'?'#manager':'#manager-'+k;
@@ -237,7 +236,7 @@ function selectWorkspace(id,section){
   frame.hidden=!(isAdmin||isConnected);managerFrame.hidden=!isManager||isConnected;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
   if(isManager&&!isConnected){
     pendingManagerLocal=managerSection;
-    if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=2',location.href).href;}else sendManagerLocal();
+    if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=3',location.href).href;}else sendManagerLocal();
   }
   if(isAdmin||isConnected)sendAdminWorkspace();
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':'DJ ICE Game Center');
@@ -312,7 +311,7 @@ if(!window.DJICE_NOTIFICATIONS_ONLY){
     sendAdminWorkspace();
     workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
   });
-  frame.src='../admin.html?launcher=1&v=manager2';
+  frame.src='../admin.html?launcher=1&v=manager3';
 }
 function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
@@ -331,6 +330,7 @@ window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&l
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();
+
 
 
 
