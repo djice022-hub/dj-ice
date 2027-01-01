@@ -1,12 +1,12 @@
 'use strict';
-const CACHE='djice-launcher-v30';
-const ASSETS=['./','./index.html','./manager.html','./manager.js?v=1','./public-screen.html','./style.css?v=9','./app.js?v=25','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v31';
+const ASSETS=['./','./index.html','./manager.html','./manager.js?v=2','./public-screen.html','./style.css?v=9','./app.js?v=26','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  const page=await fetch(new URL('./index.html?v=launcher39',root),{cache:'no-store'});
-  if(!page.ok||!(await page.clone().text()).includes('app.js?v=25'))throw Error('Nouvelle version du Launcher pas encore disponible');
+  const page=await fetch(new URL('./index.html?v=launcher40',root),{cache:'no-store'});
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v=26'))throw Error('Nouvelle version du Launcher pas encore disponible');
   await cache.addAll(ASSETS.filter(path=>path!=='./'&&path!=='./index.html').map(path=>new Request(new URL(path,root),{cache:'reload'})));
   await cache.put('./',page.clone());await cache.put('./index.html',page);
   await self.skipWaiting();
@@ -23,7 +23,7 @@ self.addEventListener('fetch',event=>{
       const response=await fetch(event.request,{cache:"no-store"});
       if(response.ok&&event.request.mode==='navigate'&&indexPage){
         const source=await response.clone().text(),release=Number(source.match(/app\.js\?v=(\d+)/)?.[1])||0;
-        if(release<25){const saved=await cache.match('./');if(saved)return saved;}
+        if(release<26){const saved=await cache.match('./');if(saved)return saved;}
       }
       if(response.ok){try{await cache.put(event.request,response.clone())}catch{}}
       if(response.ok)return response;
@@ -46,9 +46,10 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const mobile=/Android|iPhone|iPod/i.test(self.navigator.userAgent)||self.navigator.userAgentData?.mobile===true;
   const kind=event.notification.data.kind;
-  const target=mobile||kind==='test'?new URL('./',root):new URL('../admin.html',root);
+  const target=new URL('./',root);
+  if(!mobile&&kind!=='test')target.hash=kind==='quote'?'manager-quotes':'manager-planning';
   if(mobile){target.searchParams.set('mode','notifications');if(kind!=='test')target.searchParams.set('inbox',kind);}
-  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>{const current=new URL(c.url);return current.origin===target.origin&&(current.pathname===target.pathname||target.pathname===root.pathname&&current.pathname===root.pathname+'index.html');});if(match){await match.focus();if(mobile&&kind!=='test')match.postMessage({type:'DJICE_OPEN_INBOX',kind});return;}await clients.openWindow(target.href);})());
+  event.waitUntil((async()=>{const list=await clients.matchAll({type:'window',includeUncontrolled:true});const match=list.find(c=>{const current=new URL(c.url);return current.origin===target.origin&&(current.pathname===target.pathname||target.pathname===root.pathname&&current.pathname===root.pathname+'index.html');});if(match){await match.focus();if(kind!=='test')match.postMessage({type:'DJICE_OPEN_INBOX',kind});return;}await clients.openWindow(target.href);})());
 });
 try{
   importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');

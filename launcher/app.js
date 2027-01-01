@@ -55,7 +55,40 @@ const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=do
 const boothFrame=document.getElementById('booth-workspace-frame');
 let managerFrame=document.getElementById('manager-workspace-frame');
 if(!managerFrame){managerFrame=document.createElement('iframe');managerFrame.id='manager-workspace-frame';managerFrame.className='admin-workspace-frame';managerFrame.title='DJ ICE Manager';managerFrame.hidden=true;frame.after(managerFrame);}
-let managerStarted=false;
+let managerStarted=false,managerLoaded=false,managerSection='dashboard',pendingManagerLocal='';
+const managerConnected=new Set(['calendar','planning','quotes']);
+const managerLocal=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings']);
+const allManagerSections=new Set([...managerConnected,...managerLocal]);
+const sectionFromHash=()=>{const h=location.hash;if(h==='#manager')return 'dashboard';const k=h.startsWith('#manager-')?h.slice(9):'';return allManagerSections.has(k)?k:'';};
+const managerHash=k=>k==='dashboard'?'#manager':'#manager-'+k;
+function sendAdminWorkspace(){
+  if(!frameLoaded)return;
+  const connected=selected==='manager'&&managerConnected.has(managerSection);
+  frame.contentWindow?.postMessage({type:'DJICE_ADMIN_WORKSPACE',mode:connected?'manager':'site',section:connected?managerSection:''},location.origin);
+}
+function sendManagerLocal(){
+  if(!managerLoaded||!pendingManagerLocal)return;
+  managerFrame.contentWindow?.postMessage({type:'DJICE_MANAGER_LOCAL_SECTION',section:pendingManagerLocal},location.origin);
+  pendingManagerLocal='';
+}
+managerFrame.addEventListener('load',()=>{if(managerStarted){managerLoaded=true;sendManagerLocal();}});
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin)return;
+  if(e.data?.type==='DJICE_MANAGER_SECTION'&&(e.source===managerFrame.contentWindow||e.source===frame.contentWindow)&&allManagerSections.has(e.data.section)){
+    selectWorkspace('manager',e.data.section);return;
+  }
+  if(e.data?.type==='DJICE_ADMIN_PANEL_CHANGED'&&e.source===frame.contentWindow&&managerConnected.has(e.data.section)){
+    if(selected==='manager'&&managerConnected.has(managerSection)){
+      managerSection=e.data.section;history.replaceState(null,'',managerHash(managerSection));
+    }
+  }
+});
+navigator.serviceWorker?.addEventListener('message',e=>{
+  if(window.DJICE_NOTIFICATIONS_ONLY||e.data?.type!=='DJICE_OPEN_INBOX')return;
+  const section=e.data.kind==='quote'?'quotes':e.data.kind==='planning'?'planning':'';
+  if(section)selectWorkspace('manager',section);
+});
+
 // Public display: open inside the Launcher by default, never in another browser tab.
 const publicScreen=document.getElementById('launcher-public-screen'),publicFrame=document.getElementById('launcher-public-frame');
 const publicBack=document.getElementById('launcher-public-back'),publicSecond=document.getElementById('launcher-public-secondary'),publicStatus=document.getElementById('launcher-public-status');
@@ -196,17 +229,23 @@ function applyGameSelection(){
     target?.click();
   }catch{ /* The Game Center's own controls remain usable. */ }
 }
-function selectWorkspace(id){
+function selectWorkspace(id,section){
   selected=id;
+  if(id==='manager'){if(section&&allManagerSections.has(section))managerSection=section;else managerSection='dashboard';}
   const isAdmin=id==='admin',isManager=id==='manager',isBooth=id==='photobooth',isGame=Object.hasOwn(gameKeys,id);
-  frame.hidden=!isAdmin;managerFrame.hidden=!isManager;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
-  if(isManager&&!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=1',location.href).href;}
+  const isConnected=isManager&&managerConnected.has(managerSection);
+  frame.hidden=!(isAdmin||isConnected);managerFrame.hidden=!isManager||isConnected;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
+  if(isManager&&!isConnected){
+    pendingManagerLocal=managerSection;
+    if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=2',location.href).href;}else sendManagerLocal();
+  }
+  if(isAdmin||isConnected)sendAdminWorkspace();
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':'DJ ICE Game Center');
   if(isBooth){
     if(!boothStarted){boothStarted=true;boothFrame.src=boothURL(BOOTH_RELEASE,navigator.onLine);}else checkBoothUpdate(true);
     if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
   }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
-  if(isManager){if(location.hash!=='#manager')history.replaceState(null,'','#manager');}else if(location.hash==='#manager')history.replaceState(null,'',location.pathname+location.search);
+  if(isManager){const h=managerHash(managerSection);if(location.hash!==h)history.replaceState(null,'',h);}else if(sectionFromHash())history.replaceState(null,'',location.pathname+location.search);
   if(isGame){
     nextGame=id;
     if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=vinyl2';}
@@ -270,9 +309,10 @@ let frameLoaded=false;
 if(!window.DJICE_NOTIFICATIONS_ONLY){
   frame.addEventListener('load',()=>{
     frameLoaded=true;
+    sendAdminWorkspace();
     workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
   });
-  frame.src='../admin.html?launcher=1';
+  frame.src='../admin.html?launcher=1&v=manager2';
 }
 function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
@@ -286,8 +326,8 @@ document.getElementById('close-dialog').onclick=document.getElementById('dialog-
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
 if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth')selectWorkspace('photobooth');
-if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#manager')selectWorkspace('manager');
-window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#manager'&&selected!=='manager')selectWorkspace('manager');});
+if(!window.DJICE_NOTIFICATIONS_ONLY&&sectionFromHash())selectWorkspace('manager',sectionFromHash());
+window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');if(!window.DJICE_NOTIFICATIONS_ONLY&&sectionFromHash()&&(selected!=='manager'||managerSection!==sectionFromHash()))selectWorkspace('manager',sectionFromHash());});
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();

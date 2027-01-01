@@ -49,3 +49,32 @@
 
 
 .remember-admin{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;cursor:pointer;line-height:1.4}.remember-admin input{width:17px;height:17px;margin:0;accent-color:var(--gold);flex:none}.remember-help{font-size:12px;margin:-7px 0 0}.active-session{color:var(--muted);padding:8px 3px}
+
+/* Manager's connected views reuse the same authenticated administration frame. */
+.admin-nav [data-panel="calendar-panel"],.admin-nav [data-panel="planning-panel"],.admin-nav [data-panel="quotes-panel"]{display:none!important}
+.launcher-embedded .manager-standalone-link,.manager-connected .manager-standalone-link{display:none!important}
+.manager-connected body{display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;background:#111017}
+.manager-connected body>header,.manager-connected body>footer{display:none!important}
+#manager-connection-header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 24px;background:#16131c;border-bottom:1px solid #302a36;min-height:79px}
+.mc-brand{display:flex;align-items:center;gap:10px;font:750 14px/1.45 system-ui;letter-spacing:1.6px;color:#f5f2f6}
+.mc-brand img{width:44px;height:44px;border-radius:50%;object-fit:contain}
+.mc-brand small{display:block;color:#e5c181;font-size:10px;letter-spacing:2px;font-weight:650}
+.mc-scope{font:12px/1.4 system-ui;color:#b9afb9}
+#manager-connection-nav{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:5px;padding:18px 12px;background:#16141c;border-right:1px solid #302a36;min-width:0}
+.mc-nav-button{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:45px;padding:10px 9px;width:100%;border:1px solid transparent;border-radius:8px;background:transparent;color:#bdb5c2;font:550 13px/1.4 system-ui;text-align:left}
+.mc-nav-button[aria-current="page"]{background:#302333;color:#e5c181;border-color:#5a4058}
+.mc-nav-button:hover{background:#242029}
+.mc-icon{display:inline-grid;place-items:center;min-width:19px;color:#e5c181;font-size:16px}
+.mc-count{font-size:10px;color:#e5c181}
+.mc-note{margin-top:auto;border-top:1px solid #302a36;padding:13px 10px 0;color:#e5c181;font:650 12px/1.5 system-ui}.mc-note small{color:#aaa1af;font-weight:400}
+.manager-connected main{grid-column:2;grid-row:2;max-width:none!important;width:100%;min-width:0;margin:0;padding:clamp(16px,2.4vw,36px)!important;background:radial-gradient(ellipse at 98% 0%,#281b2d 0%,transparent 44%),#111017}
+.manager-connected .intro{margin-bottom:20px}.manager-connected .intro h1{font-size:clamp(25px,3vw,36px)}
+.manager-connected .intro .eyebrow{font-size:10px;letter-spacing:2px;color:#d8b77c}
+.manager-connected .admin-nav{display:none!important}
+.manager-connected .toolbar-actions>a{display:none!important}
+.manager-connected .toolbar{padding:10px 14px}
+.manager-connected .view-panel{padding:clamp(12px,1.9vw,22px)}
+.manager-connected .planning-panel{padding:0}
+.manager-connected .login{margin-top:20px}
+@media(max-width:900px){.manager-connected body{grid-template-columns:178px minmax(0,1fr)}#manager-connection-nav{padding:12px 8px}.mc-nav-button{font-size:12px;gap:6px}}
+@media(max-width:600px){.manager-connected body{display:flex;flex-direction:column}#manager-connection-header{padding:12px;min-height:60px}#manager-connection-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-right:0;border-bottom:1px solid #302a36;gap:4px;padding:8px}.mc-nav-button{font-size:10px;padding:7px 5px;min-height:44px}.mc-note{display:none}.mc-scope{font-size:10px}.manager-connected main{padding:13px!important}}

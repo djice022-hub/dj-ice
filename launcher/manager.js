@@ -17,6 +17,17 @@ const str=(v,max=1000)=>typeof v==='string'&&v.length<=max;
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const statuses=['À confirmer','Confirmée','Terminée','Annulée'];
 const methods=['Espèces','Virement','Chèque','Carte','Autre'];
+const connectedRoutes=new Set(['calendar','planning','quotes']);
+const localRoutes=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings']);
+function openConnected(section){
+  if(!connectedRoutes.has(section))return;
+  try{if(window.parent!==window&&window.parent.location.origin===location.origin){window.parent.postMessage({type:'DJICE_MANAGER_SECTION',section},location.origin);return;}}catch{}
+  location.href='./?v=launcher40#manager-'+section;
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='DJICE_MANAGER_LOCAL_SECTION'||!localRoutes.has(e.data.section))return;
+  go(e.data.section);
+});
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function validate(d){
  if(!obj(d)||d.version!==1||!['clients','events','payments','documents','gear'].every(k=>Array.isArray(d[k])&&d[k].length<=5000)||!obj(d.prep)||!obj(d.profile))return false;
@@ -68,7 +79,7 @@ function calendar(){
  const y=month.getFullYear(),m=month.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let cells=['L','M','M','J','V','S','D'].map(d=>'<span class="weekday">'+d+'</span>').join('')+'<span></span>'.repeat(first);
  for(let n=1;n<=days;n++){let key=iso(new Date(y,m,n)),ev=state.events.filter(e=>e.date===key&&e.status!=='Annulée'),cls=ev.some(e=>['Confirmée','Terminée'].includes(e.status))?'datehot':ev.length?'datemaybe':'';cells+='<span class="'+cls+(key===today()?' today':'')+'"'+(ev.length?' title="'+esc(ev.map(e=>e.title).join(', '))+'"':'')+'>'+n+'</span>'}
- return '<div class="panelhead"><h2>'+month.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</h2><div class="calnav">'+control('prev-month','‹','secondary')+control('next-month','›','secondary')+'</div></div><div class="calendar">'+cells+'</div><div class="calnote"><span class="dot"></span> Confirmées · Violet : à confirmer</div>';
+ return '<div class="panelhead"><h2>'+month.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</h2><div class="calnav">'+control('prev-month','‹','secondary')+control('next-month','›','secondary')+'</div></div><div class="calendar">'+cells+'</div><div class="calnote"><span class="dot"></span> Agenda local · Confirmées / à confirmer</div><button type="button" class="textbtn" data-connected="calendar">Calendrier connecté du site →</button>';
 }
 function agenda(){
  const next=sorted().filter(e=>e.date>=today()&&e.status!=='Annulée'&&e.status!=='Terminée').slice(0,5);
@@ -138,6 +149,7 @@ function exportData(){
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.connected){openConnected(b.dataset.connected);return}
  if(b.dataset.tab){go(b.dataset.tab);return}
  const action=b.dataset.action,id=b.dataset.id||'';if(!action)return;let next=clone();
  if(action==='new-client'||action==='edit-client'){showForm('client',id);return}
