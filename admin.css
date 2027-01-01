@@ -78,3 +78,7 @@
 .manager-connected .login{margin-top:20px}
 @media(max-width:900px){.manager-connected body{grid-template-columns:178px minmax(0,1fr)}#manager-connection-nav{padding:12px 8px}.mc-nav-button{font-size:12px;gap:6px}}
 @media(max-width:600px){.manager-connected body{display:flex;flex-direction:column}#manager-connection-header{padding:12px;min-height:60px}#manager-connection-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-right:0;border-bottom:1px solid #302a36;gap:4px;padding:8px}.mc-nav-button{font-size:10px;padding:7px 5px;min-height:44px}.mc-note{display:none}.mc-scope{font-size:10px}.manager-connected main{padding:13px!important}}
+
+/* Le Launcher garde le défilement natif, sans barre grise visible. */
+html.launcher-embedded,html.launcher-embedded body{scrollbar-width:none;-ms-overflow-style:none}
+html.launcher-embedded::-webkit-scrollbar,html.launcher-embedded body::-webkit-scrollbar{display:none;width:0;height:0}
