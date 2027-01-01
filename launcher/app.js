@@ -31,6 +31,7 @@ const root='https://djice022-hub.github.io/';
 const karaoke=root+'karaok-dj-ice/';
 const center=karaoke+'game-center/';
 const apps=[
+ {id:'manager',name:'DJ ICE Manager',category:'management',desc:'Gérer les clients, les prestations, les paiements et les brouillons de documents.',url:new URL('manager.html',location.href).href,icon:'briefcase',accent:'#e9c780'},
  {id:'admin',name:'Administration DJ ICE',category:'management',desc:'Gérer les devis, réservations, plannings et contenus du site.',url:root+'dj-ice/admin.html',icon:'admin',accent:'#e9c780'},
  {id:'website',name:'Site internet',category:'management',desc:'Ouvrir ton site vitrine et vérifier ce que voient tes clients.',url:root+'dj-ice/',icon:'globe',accent:'#c9b6eb'},
  {id:'planning',name:'Planning de soirée',category:'management',desc:'Préparer le déroulement et les moments importants des événements.',url:root+'Planning-de-Soir-e/',icon:'calendar',accent:'#9bcfaf'},
@@ -52,6 +53,9 @@ const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLo
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
 const boothFrame=document.getElementById('booth-workspace-frame');
+let managerFrame=document.getElementById('manager-workspace-frame');
+if(!managerFrame){managerFrame=document.createElement('iframe');managerFrame.id='manager-workspace-frame';managerFrame.className='admin-workspace-frame';managerFrame.title='DJ ICE Manager';managerFrame.hidden=true;frame.after(managerFrame);}
+let managerStarted=false;
 // Public display: open inside the Launcher by default, never in another browser tab.
 const publicScreen=document.getElementById('launcher-public-screen'),publicFrame=document.getElementById('launcher-public-frame');
 const publicBack=document.getElementById('launcher-public-back'),publicSecond=document.getElementById('launcher-public-secondary'),publicStatus=document.getElementById('launcher-public-status');
@@ -140,7 +144,7 @@ gameControls?.addEventListener('click',e=>{
 });
 // One persistent Game Center frame drives every game and its existing public-screen synchronization.
 const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
-const inWorkspace=id=>id==='admin'||id==='photobooth'||Object.hasOwn(gameKeys,id);
+const inWorkspace=id=>id==='admin'||id==='manager'||id==='photobooth'||Object.hasOwn(gameKeys,id);
 let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false,boothStarted=false;
 const BOOTH_RELEASE=30;
 let boothChecking=false,boothLastCheck=0,boothRetryRelease=0;
@@ -194,13 +198,15 @@ function applyGameSelection(){
 }
 function selectWorkspace(id){
   selected=id;
-  const isAdmin=id==='admin',isBooth=id==='photobooth',isGame=Object.hasOwn(gameKeys,id);
-  frame.hidden=!isAdmin;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
-  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isBooth?'Administration Photobooth':'DJ ICE Game Center');
+  const isAdmin=id==='admin',isManager=id==='manager',isBooth=id==='photobooth',isGame=Object.hasOwn(gameKeys,id);
+  frame.hidden=!isAdmin;managerFrame.hidden=!isManager;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
+  if(isManager&&!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=1',location.href).href;}
+  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':'DJ ICE Game Center');
   if(isBooth){
     if(!boothStarted){boothStarted=true;boothFrame.src=boothURL(BOOTH_RELEASE,navigator.onLine);}else checkBoothUpdate(true);
     if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
   }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
+  if(isManager){if(location.hash!=='#manager')history.replaceState(null,'','#manager');}else if(location.hash==='#manager')history.replaceState(null,'',location.pathname+location.search);
   if(isGame){
     nextGame=id;
     if(!gameStarted){gameStarted=true;gameFrame.src=center+'?launcher=1&v=vinyl2';}
@@ -225,7 +231,7 @@ function render(){
   apps.filter(item=>!q||normalized(item.name+' '+item.desc+' '+labels[item.category]).includes(q)).forEach(item=>{
     count++;
     const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
-    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.id==='photobooth'?'#photobooth':item.url;link.dataset.open=item.id;
+    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.id==='photobooth'?'#photobooth':item.id==='manager'?'#manager':item.url;link.dataset.open=item.id;
     link.title=item.name+" — "+item.desc;
     if(inWorkspace(item.id)){
       link.setAttribute('aria-label',item.name);
@@ -280,7 +286,8 @@ document.getElementById('close-dialog').onclick=document.getElementById('dialog-
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
 if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth')selectWorkspace('photobooth');
-window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');});
+if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#manager')selectWorkspace('manager');
+window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#manager'&&selected!=='manager')selectWorkspace('manager');});
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#111017"><title>DJ ICE Manager</title><link rel="icon" href="icon-192.png"><style>
+#djicemanager{color-scheme:dark;font:13px/1.45 "Inter",system-ui,sans-serif;color:#f5f2f6;--gold:#e5c181;--muted:#a59da9;--line:#302a36;--panel:#1b1821;--bg:#111017}
+#djicemanager *{box-sizing:border-box}
+#djicemanager button,#djicemanager input,#djicemanager select{font:inherit}
+#djicemanager button{color:inherit;border:0;background:none;text-align:left}
+#djicemanager button:focus-visible,#djicemanager input:focus-visible,#djicemanager select:focus-visible{outline:2px solid #e5c181;outline-offset:2px}
+#djicemanager .window{background:var(--bg);border:1px solid #37303d;border-radius:15px;overflow:hidden}
+#djicemanager .top{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--line);background:#16131c;gap:12px}
+#djicemanager .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:1.6px}
+#djicemanager .mark{display:grid;place-items:center;width:34px;height:34px;background:linear-gradient(140deg,#7a117d,#bc8f25);border-radius:11px;color:#fff4d8}
+#djicemanager .brand small{display:block;color:var(--gold);letter-spacing:2px;font-size:10px;font-weight:600}
+#djicemanager .demo{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;padding-right:64px}
+#djicemanager .demo b{width:7px;height:7px;border-radius:50%;background:#dfb46b}
+#djicemanager .shell{display:grid;grid-template-columns:194px minmax(0,1fr)}
+#djicemanager .nav{background:#16141c;border-right:1px solid var(--line);padding:22px 10px 15px;display:flex;flex-direction:column;gap:5px}
+#djicemanager .nav button{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:550;color:#bdb5c2;border:1px solid transparent;border-radius:8px;padding:12px 10px;white-space:nowrap;min-height:43px}
+#djicemanager .nav button[aria-current="page"]{background:#302333;color:var(--gold);border-color:#5a4058}
+#djicemanager .nav button:hover{background:#242029}
+#djicemanager .nav svg{width:17px;height:17px;flex-shrink:0}
+#djicemanager .navbottom{margin-top:auto;padding:16px 10px 6px;border-top:1px solid var(--line);color:#aaa1af;font-size:11px}
+#djicemanager .navbottom strong{display:block;color:#e5c181;font-size:12px}
+#djicemanager .main{padding:22px;min-width:0;background:radial-gradient(ellipse at 98% 0%,#281b2d 0%,transparent 44%),#111017;min-height:610px}
+#djicemanager .header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+#djicemanager .overline{color:#d8b77c;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:650;margin-bottom:6px}
+#djicemanager h1{font-size:26px;font-weight:700;letter-spacing:-.8px;line-height:1.2;margin:0 0 7px}
+#djicemanager h2{font-size:15px;font-weight:650;letter-spacing:-.2px;margin:0}
+#djicemanager p{margin:0;color:var(--muted)}
+#djicemanager .primary,#djicemanager .secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:1px solid #4b3b4e;border-radius:8px;font-weight:650;min-height:39px}
+#djicemanager .primary{background:linear-gradient(120deg,#f3d9a1,#cfa263);color:#20170f;border-color:#e2bf80}
+#djicemanager .secondary{background:#211c27;color:#ece3ec}
+#djicemanager .primary svg,#djicemanager .secondary svg{width:15px;height:15px}
+#djicemanager .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+#djicemanager .stat{background:#1c1822;border:1px solid var(--line);border-radius:11px;padding:15px 13px;min-width:0}
+#djicemanager .stat .label{font-size:11px;color:#b9afb9;display:flex;align-items:center;gap:7px}
+#djicemanager .stat svg{width:14px;height:14px;color:#e5c181}
+#djicemanager .stat strong{font-size:26px;letter-spacing:-.9px;display:block;margin:10px 0 4px;line-height:1.05;font-variant-numeric:tabular-nums}
+#djicemanager .stat small{color:#b4aab7;font-size:10px}
+#djicemanager .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
+#djicemanager .panel{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:16px;min-width:0}
+#djicemanager .panelhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px;flex-wrap:wrap}
+#djicemanager .textbtn{font-size:11px;color:var(--gold);padding:4px 0;font-weight:650}
+#djicemanager .event{display:flex;align-items:center;gap:11px;border-top:1px solid #302a36;padding:13px 0;min-width:0}
+#djicemanager .event:last-child{padding-bottom:0}
+#djicemanager .datebox{width:42px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border-radius:8px;background:#302333;border:1px solid #4b374b;color:#f0d7a3;font-size:16px;font-weight:700}
+#djicemanager .datebox small{font-size:9px;letter-spacing:.8px;font-weight:600}
+#djicemanager .evbody{flex:1;min-width:0}
+#djicemanager .evbody b{font-size:12px;display:block;overflow-wrap:anywhere}
+#djicemanager .evbody small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+#djicemanager .pill{font-size:10px;border-radius:5px;padding:4px 7px;line-height:1.2;white-space:nowrap;font-weight:600;display:inline-block}
+#djicemanager .confirmed,#djicemanager .paid{background:#20382e;color:#a6e1bf}
+#djicemanager .pending{background:#3a3123;color:#efd095}
+#djicemanager .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;align-items:center}
+#djicemanager .calendar>span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:11px;min-height:25px;border-radius:5px}
+#djicemanager .weekday{color:#a59da9;font-size:9px!important;aspect-ratio:auto!important}
+#djicemanager .calendar .datehot{background:#d9b677;color:#21150c;font-weight:750}
+#djicemanager .calendar .datemaybe{color:#f0c98e;background:#413048;border:1px solid #5b4867}
+#djicemanager .calnote{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:7px;margin:12px 0 0}
+#djicemanager .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5c181}
+#djicemanager .actions{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#djicemanager .quick{display:flex;align-items:center;gap:8px;background:#211c27;border:1px solid var(--line);border-radius:8px;padding:11px 9px;font-size:11px;font-weight:600;min-height:45px}
+#djicemanager .quick svg{width:17px;height:17px;color:var(--gold);flex-shrink:0}
+#djicemanager .tablewrap{overflow-x:auto}
+#djicemanager table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+#djicemanager th{color:#bcb0bf;font-size:10px;font-weight:650;white-space:nowrap}
+#djicemanager th,#djicemanager td{padding:13px 9px;border-bottom:1px solid var(--line)}
+#djicemanager td:first-child,#djicemanager th:first-child{padding-left:0}
+#djicemanager .empty{color:var(--muted);padding:14px 0}
+#djicemanager .listitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+#djicemanager .listitem small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+#djicemanager .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:15px 0}
+#djicemanager label.field{display:flex;flex-direction:column;gap:6px;color:#d9d0dc;font-size:11px;font-weight:600}
+#djicemanager input,#djicemanager select{background:#100f15;border:1px solid #514359;border-radius:7px;color:#f5f2f6;width:100%;padding:10px;min-height:40px}
+#djicemanager .detail{display:none;margin-bottom:16px;border-color:#6b526d;background:#221a2b}
+#djicemanager .detail.open{display:block}
+#djicemanager .checks{accent-color:#deb979;width:17px;height:17px;min-height:17px}
+#djicemanager .foot{font-size:10px;color:#9e94a4;padding-top:16px}
+@media(max-width:800px){#djicemanager .shell{grid-template-columns:160px minmax(0,1fr)}#djicemanager .main{padding:16px}#djicemanager .split{grid-template-columns:1fr}#djicemanager .calendar>span{aspect-ratio:auto;min-height:28px}#djicemanager .demo{padding-right:40px}}
+@media(max-width:560px){#djicemanager .shell{grid-template-columns:1fr}#djicemanager .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;border-right:0;border-bottom:1px solid var(--line)}#djicemanager .nav button{font-size:10px;padding:8px 5px;gap:5px;white-space:normal;min-height:44px}#djicemanager .nav svg{width:14px;height:14px}#djicemanager .navbottom{display:none}#djicemanager .top{padding:10px}#djicemanager .demo{padding:0;font-size:10px}#djicemanager .main{padding:12px;min-height:580px}#djicemanager h1{font-size:22px}#djicemanager .stats{gap:6px}#djicemanager .stat{padding:10px 8px}#djicemanager .stat .label{font-size:10px;gap:4px;flex-wrap:wrap}#djicemanager .stat strong{font-size:20px}#djicemanager .stat small{font-size:9px}#djicemanager .formgrid{grid-template-columns:1fr}#djicemanager .panel{padding:12px}}
+
+html,body{margin:0;background:#111017;min-height:100%;color:#f5f2f6}
+#djicemanager{font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh}
+#djicemanager .window{border:0;border-radius:0;min-height:100vh}
+#djicemanager .top{padding:17px 24px}
+#djicemanager .brand img{width:44px;height:44px;border-radius:50%;object-fit:contain}
+#djicemanager .demo{padding-right:0}
+#djicemanager .shell{grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 80px)}
+#djicemanager .nav{padding:18px 12px}
+#djicemanager .nav button{font-size:13px;min-height:46px;cursor:pointer}
+#djicemanager .nav button span.ico{display:inline-grid;place-items:center;width:22px;font-size:17px;flex-shrink:0;color:#e5c181}
+#djicemanager .main{padding:clamp(16px,2.4vw,36px);max-width:1600px;width:100%;margin:auto 0;align-self:start}
+#djicemanager h1{font-size:clamp(25px,3vw,36px)}
+#djicemanager h2{font-size:17px}
+#djicemanager .stat{padding:19px}
+#djicemanager .stat .label{font-size:13px}
+#djicemanager .stat small{font-size:12px}
+#djicemanager .stat strong{font-size:clamp(24px,3vw,35px)}
+#djicemanager .panel{padding:20px}
+#djicemanager button:not(:disabled){cursor:pointer}
+#djicemanager .primary,#djicemanager .secondary{font-size:13px}
+#djicemanager .textbtn{font-size:12px;min-height:36px}
+#djicemanager input,#djicemanager select,#djicemanager textarea{font:inherit;background:#100f15;border:1px solid #514359;border-radius:7px;color:#f5f2f6;width:100%;padding:11px;min-height:43px}
+#djicemanager textarea{min-height:100px;resize:vertical}
+#djicemanager label.field{font-size:12px}
+#djicemanager .event{padding:17px 0}
+#djicemanager .evbody b{font-size:14px}
+#djicemanager .evbody small{font-size:12px}
+#djicemanager .pill{font-size:11px}
+#djicemanager td{font-size:13px}
+#djicemanager th{font-size:12px}
+#djicemanager .datebox{width:49px;height:54px}
+#djicemanager .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+#djicemanager .quick{padding:14px;min-height:52px;font-size:13px}
+#djicemanager .quick span{color:#e5c181;font-size:17px}
+#djicemanager .danger{color:#f3a5a7}
+#djicemanager .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#djicemanager .toolbar input{max-width:310px}
+#djicemanager .toolbar button{white-space:nowrap}
+#djicemanager .note{padding:12px 14px;background:#231d2a;border:1px solid #514059;border-radius:8px;margin:12px 0;color:#d9c9dc;font-size:13px}
+#djicemanager .empty{color:var(--muted);padding:24px 0;text-align:center}
+#djicemanager .empty b{display:block;color:#e9e1eb;margin-bottom:7px;font-size:15px}
+#djicemanager #status{min-height:22px;color:#b8dfc7;font-size:12px}
+#djicemanager #status.error{color:#ffb4b4}
+#djicemanager .calnav{display:flex;gap:7px;align-items:center}
+#djicemanager .calnav button{background:#28212e;border:1px solid #403446;border-radius:7px;width:34px;height:34px;text-align:center}
+#djicemanager .calendar>span{min-height:30px;font-size:13px}
+#djicemanager .calendar .today{box-shadow:inset 0 0 0 1px #e5c181}
+#djicemanager .form-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}
+#djicemanager .rowactions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#djicemanager .rowactions .secondary{padding:8px 10px;min-height:34px;font-size:12px}
+#djicemanager .subpanel{margin-top:14px}
+#djicemanager .checked-name{text-decoration:line-through;color:#9e95a4}
+#djicemanager .full{grid-column:1/-1}
+#djicemanager .navbottom{line-height:1.55}
+#djicemanager .compact .shell{grid-template-columns:64px minmax(0,1fr)}
+#djicemanager .navbutton{display:flex;align-items:center;gap:8px}
+#djicemanager .compact .navbutton .navlabel,#djicemanager .compact .navbottom{display:none}
+#djicemanager .compact .navbutton{justify-content:center}
+#djicemanager .footerline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#djicemanager .document-preview{font:15px/1.5 system-ui;color:#222;background:#fff;padding:28px;border-radius:8px}
+#djicemanager .document-preview h1,#djicemanager .document-preview h2{color:#241a2c}
+#djicemanager .document-preview p{color:#333;white-space:pre-wrap;overflow-wrap:anywhere}
+#djicemanager .document-preview td,#djicemanager .document-preview th{border-color:#ddd;color:#222}
+#djicemanager .document-preview .docgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+@media(min-width:1050px){#djicemanager .split{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@media(max-width:900px){#djicemanager .shell{grid-template-columns:165px minmax(0,1fr)}#djicemanager .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#djicemanager .shell,#djicemanager .compact .shell{grid-template-columns:1fr}#djicemanager .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px}#djicemanager .nav button{font-size:11px;padding:7px 5px}#djicemanager .nav button span.ico{width:16px;font-size:14px}#djicemanager .compact .navbutton .navlabel{display:inline}#djicemanager .top{padding:10px 12px}#djicemanager .panel{padding:13px}#djicemanager .main{padding:13px}#djicemanager .stat{padding:12px 8px}#djicemanager .stat strong{font-size:22px}#djicemanager .stat .label,#djicemanager .stat small{font-size:10px}#djicemanager .document-preview{padding:15px}#djicemanager .document-preview .docgrid{grid-template-columns:1fr}}
+@media print{html,body{color-scheme:light;background:#fff;color:#000}#djicemanager .top,#djicemanager .nav,#djicemanager .main>*:not(#print-area),#djicemanager .foot{display:none!important}#djicemanager .window,#djicemanager .shell,#djicemanager .main{display:block;min-height:0;padding:0;margin:0;background:#fff}#djicemanager #print-area{display:block!important}#djicemanager .document-preview{padding:0!important;border-radius:0;color:#000}#djicemanager .document-preview table{page-break-inside:avoid}@page{size:A4;margin:15mm}}
+</style></head>
+<body><div id="djicemanager"><div class="window" id="window">
+<header class="top"><div class="brand"><img src="icon-192.png" alt="Logo DJ ICE"><div>DJ ICE<small>MANAGER</small></div></div><div class="demo"><b></b> Gestion locale · <span id="save-state">Prêt</span></div></header>
+<div class="shell"><nav class="nav" id="nav" aria-label="Gestion"><button type="button" class="navbutton" data-tab="dashboard" aria-label="Tableau de bord" title="Tableau de bord"><span class="ico">▦</span><span class="navlabel">Tableau de bord</span></button><button type="button" class="navbutton" data-tab="events" aria-label="Prestations" title="Prestations"><span class="ico">▣</span><span class="navlabel">Prestations</span></button><button type="button" class="navbutton" data-tab="clients" aria-label="Clients" title="Clients"><span class="ico">♙</span><span class="navlabel">Clients</span></button><button type="button" class="navbutton" data-tab="docs" aria-label="Devis et factures" title="Devis et factures"><span class="ico">▤</span><span class="navlabel">Devis &amp; factures</span></button><button type="button" class="navbutton" data-tab="payments" aria-label="Paiements" title="Paiements"><span class="ico">€</span><span class="navlabel">Paiements</span></button><button type="button" class="navbutton" data-tab="gear" aria-label="Matériel" title="Matériel"><span class="ico">◇</span><span class="navlabel">Matériel</span></button><button type="button" class="navbutton" data-tab="prep" aria-label="Préparation" title="Préparation"><span class="ico">☑</span><span class="navlabel">Préparation</span></button><button type="button" class="navbutton" data-tab="settings" aria-label="Réglages" title="Réglages"><span class="ico">⚙</span><span class="navlabel">Réglages</span></button><div class="navbottom"><strong>DJ ICE</strong>Données sur cet appareil<button class="textbtn" type="button" data-action="collapse" aria-label="Rétracter le menu Manager">◀ Réduire le menu</button></div></nav>
+<main class="main"><div id="status" role="status" aria-live="polite"></div><section id="editor" class="panel detail" hidden></section><div id="view"></div><div class="footerline foot"><span>DJ ICE Manager · Données locales, non synchronisées</span><button type="button" class="textbtn" data-action="export">Sauvegarder mes données</button></div><section id="print-area" hidden></section></main>
+</div></div></div>
+<script src="manager.js?v=1" defer></script></body></html>
