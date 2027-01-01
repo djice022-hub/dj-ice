@@ -236,7 +236,7 @@ function selectWorkspace(id,section){
   frame.hidden=!(isAdmin||isConnected);managerFrame.hidden=!isManager||isConnected;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
   if(isManager&&!isConnected){
     pendingManagerLocal=managerSection;
-    if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=3',location.href).href;}else sendManagerLocal();
+    if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=4',location.href).href;}else sendManagerLocal();
   }
   if(isAdmin||isConnected)sendAdminWorkspace();
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':'DJ ICE Game Center');
@@ -311,7 +311,7 @@ if(!window.DJICE_NOTIFICATIONS_ONLY){
     sendAdminWorkspace();
     workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
   });
-  frame.src='../admin.html?launcher=1&v=manager3';
+  frame.src='../admin.html?launcher=1&v=manager4';
 }
 function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
@@ -330,6 +330,7 @@ window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&l
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();
+
 
 
 

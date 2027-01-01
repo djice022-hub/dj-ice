@@ -6,7 +6,7 @@ let homePhotosReady=false,homePhotos=[];
 let videosReady=false,videoCount=0,settingsReady=false,settingsDirty=false,settingsSaved={...DJICE_SITE.defaults},settingsSaving=false;
 let planningLayoutCleanup=()=>{},pendingQuotePlanning=null;
 const managerPanels=Object.freeze({calendar:'calendar-panel',planning:'planning-panel',quotes:'quotes-panel'});
-const managerLocal=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings']);
+const managerLocal=new Set(['dashboard','events','clients','docs','payments','gear','prep','settings','agenda','plans']);
 const managerNames={calendar:'Calendrier du site',planning:'Espace DJ',quotes:'Demandes de devis'};
 const connectedDescriptions={calendar:'Modifie les dates réservées affichées sur ton site internet.',planning:'Retrouve les plannings reçus et prépare tes événements.',quotes:'Gère les demandes de devis reçues directement depuis ton site.'};
 let connectedSection='',currentPanel='settings-panel',lastSitePanel='settings-panel';
@@ -22,7 +22,7 @@ function updateWorkspaceChrome(id){
     intro.querySelector('h1').textContent=section?managerNames[section]:'Administration DJ ICE';
     intro.querySelector('p:last-child').textContent=section?connectedDescriptions[section]:'Modifiez votre site, vos formules et vos publications.';
   }
-  document.querySelectorAll('[data-manager-route]').forEach(b=>b.dataset.managerRoute===section?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  document.querySelectorAll('[data-manager-route]').forEach(b=>b.dataset.managerRoute===({calendar:'agenda',planning:'plans'}[section]||section)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function requestManager(route){
   if(!Object.hasOwn(managerPanels,route)&&!managerLocal.has(route))return;
@@ -408,5 +408,6 @@ async function start(){
   });
 }
 start().catch(showError);
+
 
 
