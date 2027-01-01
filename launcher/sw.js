@@ -1,12 +1,12 @@
 'use strict';
-const CACHE='djice-launcher-v34';
-const ASSETS=['./','./index.html','./manager.html','./manager.js?v=4','./public-screen.html','./style.css?v=9','./app.js?v=29','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v35';
+const ASSETS=['./','./index.html','./manager.html','./manager.js?v=4','./public-screen.html','./style.css?v=9','./app.js?v=30','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   const page=await fetch(new URL('./index.html?v=launcher40',root),{cache:'no-store'});
-  if(!page.ok||!(await page.clone().text()).includes('app.js?v=29'))throw Error('Nouvelle version du Launcher pas encore disponible');
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v=30'))throw Error('Nouvelle version du Launcher pas encore disponible');
   await cache.addAll(ASSETS.filter(path=>path!=='./'&&path!=='./index.html').map(path=>new Request(new URL(path,root),{cache:'reload'})));
   await cache.put('./',page.clone());await cache.put('./index.html',page);
   await self.skipWaiting();
@@ -23,7 +23,7 @@ self.addEventListener('fetch',event=>{
       const response=await fetch(event.request,{cache:"no-store"});
       if(response.ok&&event.request.mode==='navigate'&&indexPage){
         const source=await response.clone().text(),release=Number(source.match(/app\.js\?v=(\d+)/)?.[1])||0;
-        if(release<29){const saved=await cache.match('./');if(saved)return saved;}
+        if(release<30){const saved=await cache.match('./');if(saved)return saved;}
       }
       if(response.ok){try{await cache.put(event.request,response.clone())}catch{}}
       if(response.ok)return response;
