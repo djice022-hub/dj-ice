@@ -124,7 +124,7 @@ function selectWorkspace(id){
   frame.hidden=!isAdmin;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isBooth?'Administration Photobooth':'DJ ICE Game Center');
   if(isBooth){
-    if(!boothStarted){boothStarted=true;boothFrame.src=apps.find(a=>a.id==='photobooth').url+'&v=launcher33';}
+    if(!boothStarted){boothStarted=true;boothFrame.src=apps.find(a=>a.id==='photobooth').url+'&v=launcher34';}
     if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
   }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
   if(isGame){
