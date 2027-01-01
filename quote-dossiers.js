@@ -66,12 +66,10 @@ window.DJICE_DOSSIERS=(()=>{
     catch(e){if(token===epoch)h.showError(e);}finally{busy=false;}
   }
   function paint(id,container){
-    container.replaceChildren();container.append(text('h3','Dossier événement'));
+    container.replaceChildren();
     if(!ready){container.append(text('p','Dossier privé indisponible ou en cours de chargement.'));return;}
-    const stored=records[id]||{},draft=draftFor(id);
-    // Keep unsaved notes and checklist state if another part of the dossier refreshes.
-    if(!draft.dirty){draft.notes=typeof stored.notes==='string'?stored.notes:'';draft.checklist=Object.fromEntries(Object.keys(checks).map(key=>[key,stored.checklist?.[key]===true]));}
-    const docs=section(id,'documents','Documents PDF',true);
+    const stored=records[id]||{};
+    const docs=text('div','','m3-document-files');
     docs.append(text('p','Un fichier par catégorie, 2 Mo maximum. Les PDF sont réservés à l’administration.','small'));
     for(const [slot,label] of Object.entries(slots)){
       const row=text('div','','dossier-file'),meta=stored.documents?.[slot],heading=text('div','','dossier-file-head');heading.append(text('strong',label),text('small',meta?meta.name+' · '+Math.ceil(meta.size/1024)+' Ko':'Aucun document'));row.append(heading);
@@ -80,18 +78,7 @@ window.DJICE_DOSSIERS=(()=>{
       const uploadButton=button(meta?'Remplacer':'Ajouter','secondary',()=>upload(id,slot,file.files?.[0]));uploadButton.disabled=true;file.onchange=()=>{uploadButton.disabled=!file.files?.length;};
       const controls=text('div','','dossier-upload');controls.append(file,uploadButton);row.append(controls);docs.append(row);
     }
-    const prep=section(id,'prep','Checklist et notes privées',true),progress=text('p','','dossier-progress'),grid=text('div','','dossier-checklist');
-    const count=()=>{const n=Object.values(draft.checklist).filter(Boolean).length;progress.textContent=n+' / '+Object.keys(checks).length+' points préparés';};
-    count();prep.append(progress);
-    const save=button('Enregistrer la préparation','secondary',()=>savePreparation(id));save.disabled=!draft.dirty;
-    const change=()=>{draft.dirty=true;save.disabled=false;count();};
-    for(const [key,label] of Object.entries(checks)){const lab=text('label','','dossier-check'),input=document.createElement('input');input.type='checkbox';input.checked=draft.checklist[key];input.onchange=()=>{draft.checklist[key]=input.checked;change();};lab.append(input,text('span',label));grid.append(lab);}
-    prep.append(grid);const notesLabel=text('label','Notes privées DJ');const notes=document.createElement('textarea');notes.rows=4;notes.maxLength=5000;notes.placeholder='Matériel, préparation, contacts professionnels, consignes…';notes.value=draft.notes;notes.oninput=()=>{draft.notes=notes.value;change();};notesLabel.append(notes);prep.append(notesLabel,save);
-    const history=section(id,'history','Historique des actions'),entries=Object.entries(stored.history||{}).sort((a,b)=>(b[1]?.at||0)-(a[1]?.at||0));
-    if(!entries.length)history.append(text('p','Les nouvelles actions seront affichées ici.','small'));
-    else for(const [,e] of entries.slice(0,100)){const r=text('div','','dossier-history-row');r.append(text('strong',e.action),text('small',Number.isFinite(e.at)?new Date(e.at).toLocaleString('fr-FR'):'En cours de synchronisation'));history.append(r);}
-    if(entries.length>100)history.append(text('p','Les 100 dernières actions sont affichées. L’ensemble est inclus dans la sauvegarde.','small'));
-    container.append(docs,prep,history);
+    container.append(docs);
   }
   function render(id){const container=text('section','','quote-subpanel dossier');mounted={id,node:container};paint(id,container);return container;}
   function detach(){epoch++;hooks=null;records={};ready=false;mounted=null;drafts.clear();opened.clear();busy=false;}
