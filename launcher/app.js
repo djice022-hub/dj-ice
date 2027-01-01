@@ -106,6 +106,44 @@ gameControls?.addEventListener('click',e=>{
 const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
 const inWorkspace=id=>id==='admin'||id==='photobooth'||Object.hasOwn(gameKeys,id);
 let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false,boothStarted=false;
+const BOOTH_RELEASE=30;
+let boothChecking=false,boothLastCheck=0,boothRetryRelease=0;
+function boothURL(version,force=false){
+  const u=new URL('index.html',apps.find(a=>a.id==='photobooth').url);
+  u.searchParams.set('launcher','1');u.searchParams.set('v','pro'+version);
+  if(force)u.searchParams.set('refresh',String(Date.now()));
+  return u.href;
+}
+function boothCurrentVersion(){
+  try{
+    const doc=boothFrame.contentDocument;
+    const value=doc?.querySelector('meta[name="djice-booth-version"]')?.content||doc?.querySelector('script[src*="booth.js?v=pro"]')?.getAttribute('src')||'';
+    return Number(value.match(/pro(\d+)/)?.[1])||0;
+  }catch{return 0;}
+}
+function boothCanReload(){
+  // Never interrupt an active or opening public screen. No database or photo data is cleared.
+  try{return boothFrame.contentDocument?.getElementById('public-close')?.hidden===true;}catch{return false;}
+}
+async function checkBoothUpdate(force=false){
+  if(window.DJICE_NOTIFICATIONS_ONLY||selected!=='photobooth'||!boothStarted||!navigator.onLine||boothChecking)return;
+  if(!force&&Date.now()-boothLastCheck<30000)return;
+  boothChecking=true;boothLastCheck=Date.now();
+  try{
+    const response=await fetch(boothURL(BOOTH_RELEASE,true),{cache:'no-store'});
+    if(!response.ok)return;
+    const html=await response.text(),remote=Number(html.match(/booth\.js\?v=pro(\d+)/)?.[1])||0;
+    const current=boothCurrentVersion();
+    if(selected!=='photobooth'||!current||remote<=current||remote<BOOTH_RELEASE||!boothCanReload())return;
+    if(boothRetryRelease===remote&&!force)return;
+    boothRetryRelease=remote;boothFrame.src=boothURL(remote,true);
+  }catch{/* Offline stays usable; a subsequent online opening retries. */}
+  finally{boothChecking=false;}
+}
+boothFrame.addEventListener('load',()=>{if(boothStarted&&selected==='photobooth')checkBoothUpdate();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBoothUpdate();});
+window.addEventListener('online',()=>checkBoothUpdate(true));
+
 function gameId(key){return Object.keys(gameKeys).find(id=>gameKeys[id]===key)||'gamecenter';}
 function applyGameSelection(){
   if(!gameReady)return;
@@ -124,7 +162,7 @@ function selectWorkspace(id){
   frame.hidden=!isAdmin;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
   workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isBooth?'Administration Photobooth':'DJ ICE Game Center');
   if(isBooth){
-    if(!boothStarted){boothStarted=true;boothFrame.src=apps.find(a=>a.id==='photobooth').url+'&v=launcher35';}
+    if(!boothStarted){boothStarted=true;boothFrame.src=boothURL(BOOTH_RELEASE,navigator.onLine);}else checkBoothUpdate(true);
     if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
   }else if(location.hash==='#photobooth')history.replaceState(null,'',location.pathname+location.search);
   if(isGame){
@@ -208,8 +246,9 @@ updateInstall();render();
 if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth')selectWorkspace('photobooth');
 window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');});
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
-if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();
+
 
 
 

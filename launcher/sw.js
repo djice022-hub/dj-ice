@@ -1,9 +1,16 @@
 'use strict';
-const CACHE='djice-launcher-v26';
-const ASSETS=['./','./index.html','./style.css?v=9','./app.js?v=21','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
+const CACHE='djice-launcher-v27';
+const ASSETS=['./','./index.html','./style.css?v=9','./app.js?v=22','./notifications.js?v=4','./inbox.js?v=2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./notification-badge.png'];
 const root=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(path=>new URL(path,root).pathname));
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  const page=await fetch(new URL('./index.html?v=launcher36',root),{cache:'no-store'});
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v=22'))throw Error('Nouvelle version du Launcher pas encore disponible');
+  await cache.addAll(ASSETS.filter(path=>path!=='./'&&path!=='./index.html').map(path=>new Request(new URL(path,root),{cache:'reload'})));
+  await cache.put('./',page.clone());await cache.put('./index.html',page);
+  await self.skipWaiting();
+})()));
 self.addEventListener('activate',event=>event.waitUntil(Promise.all([clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('djice-launcher-')&&k!==CACHE).map(k=>caches.delete(k))))])));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
@@ -12,7 +19,11 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     try{
-      const response=await fetch(event.request);
+      const response=await fetch(event.request,{cache:"no-store"});
+      if(response.ok&&event.request.mode==='navigate'){
+        const source=await response.clone().text(),release=Number(source.match(/app\.js\?v=(\d+)/)?.[1])||0;
+        if(release<22){const saved=await cache.match('./');if(saved)return saved;}
+      }
       if(response.ok){try{await cache.put(event.request,response.clone())}catch{}}
       if(response.ok)return response;
       const fallback=await cache.match(event.request,{ignoreSearch:true});
@@ -57,6 +68,7 @@ try{
     return self.registration.showNotification(title,{body,icon:new URL('./icon-192.png',root).href,badge:new URL('./notification-badge.png',root).href,tag:'djice-'+kind,data:{kind}});
   });
 }catch(e){console.warn('DJ ICE : service de notifications indisponible.');}
+
 
 
 
