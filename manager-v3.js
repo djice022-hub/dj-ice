@@ -12,7 +12,7 @@ window.DJICE_MANAGER_V3=(()=>{
  const amount=v=>Number.isSafeInteger(v)&&v>=0?v:0;
  const norm=s=>String(s??'').trim().toLowerCase();
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
- let h=null,epoch=0,data={},ready={},failed={},filter='',selected='';
+ let h=null,epoch=0,data={},ready={},failed={},filter='',selected='',documentId='';
  const quoteRows=()=>Object.entries(obj(data.quoteRequests)).filter(([,q])=>q&&typeof q.name==='string').map(([id,q])=>({id,q})).sort((a,b)=>(b.q.createdAt||0)-(a.q.createdAt||0));
  function planRows(){return Object.entries(obj(data.planningInbox?.records)).flatMap(([id,r])=>{try{const p=JSON.parse(r.payload);return typeof p?.names==='string'?[{id,p,status:r.status,updatedAt:r.updatedAt||0}]:[]}catch{return []}}).sort((a,b)=>b.updatedAt-a.updatedAt)}
  // Exact email + event date is only a suggested association, never written or merged.
@@ -22,7 +22,7 @@ window.DJICE_MANAGER_V3=(()=>{
   return plans.filter(x=>norm(x.p.email)===email&&x.p.date===date);
  }
  const money=id=>{const m=obj(data.quoteMeta?.[id]);return {total:amount(m.total),received:amount(m.received),deposit:amount(m.deposit)}};
- function openQuote(id,focus){h?.selectPanel('quotes-panel');window.DJICE_QUOTES?.openRequest(id,focus)}
+ function openQuote(id,focus){if(focus==='documents'){documentId=id;h?.selectPanel('manager-docs-panel');docs();return}h?.selectPanel('quotes-panel');window.DJICE_QUOTES?.openRequest(id,focus)}
  function openPlan(id){h?.selectPanel('planning-panel');window.DJICE_PLANNING_INBOX?.openRecord(id)}
  const go=id=>h?.selectPanel(id);
  function panel(title,body,action){const s=node('section','','m3-card'),head=node('div','','m3-panelhead');head.append(node('h2',title));if(action)head.append(action);s.append(head,body);return s}
@@ -68,10 +68,19 @@ window.DJICE_MANAGER_V3=(()=>{
   split.append(left,panel(chosen?chosen.q.name:'Détail du dossier',chosen?dossier(chosen,ps,qs):note('Sélectionne un dossier.')));target.append(split)
  }
  function docs(){
-  const target=$('manager-docs-content');if(!target)return;target.replaceChildren();if(!h)return;const q=quoteRows(),rows=node('div','','m3-list');
-  if(!ready.quoteDossiers||!ready.quoteRequests)rows.append(noData(!ready.quoteDossiers?'quoteDossiers':'quoteRequests',''));
-  else{let count=0;for(const x of q){for(const [kind,v] of Object.entries(obj(data.quoteDossiers?.[x.id]?.documents))){const b=button('',()=>openQuote(x.id,'documents'),'m3-row'),c=node('span','','m3-copy');c.append(node('strong',v?.name||kind),node('small',x.q.name+' · '+kind));b.append(c,node('span','Ouvrir le dossier','m3-tag'));rows.append(b);count++}}if(!count)rows.append(note('Aucun PDF enregistré dans les dossiers.'))}
-  target.append(panel('Documents PDF synchronisés',rows,button('Ajouter depuis un dossier',()=>go('manager-clients-panel'),'m3-link')))
+  const target=$('manager-docs-content');if(!target)return;target.replaceChildren();if(!h)return;
+  const qs=quoteRows(),rows=node('div','','m3-list');
+  if(!ready.quoteRequests||!ready.quoteDossiers)rows.append(noData(!ready.quoteRequests?'quoteRequests':'quoteDossiers',''));
+  else if(!qs.length)rows.append(note('Aucun dossier client.'));
+  else for(const x of qs){const files=Object.keys(obj(data.quoteDossiers?.[x.id]?.documents)).length;
+   const b=button('',()=>{documentId=x.id;docs()},'m3-row'),copy=node('span','','m3-copy');
+   copy.append(node('strong',x.q.name),node('small',fmt(x.q.date)+' · '+files+' PDF'));b.append(copy,node('span','Gérer les PDF','m3-tag'));rows.append(b);
+  }
+  const picked=qs.find(x=>x.id===documentId),split=node('div','','m3-split');
+  split.append(panel('Documents par client',rows));
+  if(picked&&ready.quoteDossiers)split.append(panel(picked.q.name,window.DJICE_DOSSIERS.render(picked.id)));
+  else split.append(panel('Documents PDF',note('Sélectionne un dossier pour ajouter ou télécharger ses documents.')));
+  target.append(split);
  }
  function finances(){
   const target=$('manager-finances-content');if(!target)return;target.replaceChildren();if(!h)return;
@@ -81,7 +90,7 @@ window.DJICE_MANAGER_V3=(()=>{
   target.append(stats,panel('Règlements par prestation',rows));if(ready.quoteMeta&&accepted.some(x=>!data.quoteMeta?.[x.id]))target.append(note('Certains devis acceptés n’ont pas encore de montant renseigné.'))
  }
  function render(){home();clients();docs();finances()}
- function detach(){epoch++;h=null;data={};ready={};failed={};selected='';filter='';for(const id of ['manager-home-content','manager-clients-content','manager-docs-content','manager-finances-content'])$(id)?.replaceChildren();if($('manager-client-search'))$('manager-client-search').value=''}
+ function detach(){epoch++;h=null;data={};ready={};failed={};selected='';documentId='';filter='';for(const id of ['manager-home-content','manager-clients-content','manager-docs-content','manager-finances-content'])$(id)?.replaceChildren();if($('manager-client-search'))$('manager-client-search').value=''}
  function connect(ctx){detach();h=ctx;const token=epoch;render();for(const key of keys)ctx.listen(ctx.db.ref(key),s=>{if(token!==epoch)return;data[key]=obj(s.val());ready[key]=key==='planningInbox'?!!data[key].lastSync:true;failed[key]=false;render()},()=>{if(token!==epoch)return;delete data[key];ready[key]=false;failed[key]=true;render()})}
  function bind(){const search=$('manager-client-search');if(search)search.addEventListener('input',()=>{filter=search.value;clients()});$('manager-v3-backup')?.addEventListener('click',()=>h?.backup());$('manager-v3-auto')?.addEventListener('click',()=>h?.autoBackup())}
  return {bind,connect,detach};
