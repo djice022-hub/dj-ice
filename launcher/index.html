@@ -89,10 +89,10 @@ html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!i
 #launcher-public-status{margin:0;padding:10px 14px;border-radius:10px;background:#1f1925;color:#f0d7a4;font-size:13px}
 </style>
 <link rel="stylesheet" href="style.css?v=9">
-<script src="app.js?v=32" defer></script>
+<script src="app.js?v=33" defer></script>
 <script src="../firebase-config.js" defer></script>
-<script src="notifications.js?v=4" defer></script>
-<script src="inbox.js?v=2" defer></script>
+<script src="notifications.js?v=5" defer></script>
+<script src="planning-config.js" defer></script><script src="mobile-planning-live.js?v=1" defer></script><script src="inbox.js?v=3" defer></script>
 </head>
 <body>
 <div id="launcher-splash" aria-hidden="true">
@@ -209,7 +209,7 @@ html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!i
       <input id="inbox-search" type="search" placeholder="Nom, lieu, date…" autocomplete="off">
     </div>
     <div class="inbox-status" id="inbox-status" role="status">Connecte-toi à ton administration pour consulter tes dossiers privés.</div>
-    <div class="inbox-auth-actions">
+    <div class="inbox-status" id="inbox-live-status" role="status" hidden></div><div class="inbox-auth-actions"><button id="inbox-live-enable" type="button" class="secondary-btn" hidden>Activer le temps réel avec Google</button>
       <button id="inbox-signin" type="button" class="primary-btn">Connexion à mon espace</button>
       <button id="inbox-refresh" type="button" class="secondary-btn" hidden>Actualiser</button>
     </div>
@@ -253,6 +253,7 @@ html.notifications-only #launcher-splash,#launcher-splash[hidden]{display:none!i
 </dialog>
 </body>
 </html>
+
 
 
 
