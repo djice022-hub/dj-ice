@@ -55,7 +55,7 @@ const boothFrame=document.getElementById('booth-workspace-frame');
 let managerFrame=document.getElementById('manager-workspace-frame');
 if(!managerFrame){managerFrame=document.createElement('iframe');managerFrame.id='manager-workspace-frame';managerFrame.className='admin-workspace-frame';managerFrame.title='DJ ICE Manager';managerFrame.hidden=true;frame.after(managerFrame);}
 let managerStarted=false,managerLoaded=false,managerSection='dashboard',pendingManagerLocal='';
-const managerConnected=new Set(['dashboard','calendar','planning','quotes','clients','docs','payments','settings']);
+const managerConnected=new Set(['dashboard','calendar','planning','quotes','clients','docs','payments','settings','legacyplanning']);
 const managerLocal=new Set(['local','events','gear','prep','agenda','plans']);
 const allManagerSections=new Set([...managerConnected,...managerLocal]);
 const sectionFromHash=()=>{const h=location.hash;if(h==='#manager')return 'dashboard';const k=h.startsWith('#manager-')?h.slice(9):'';return allManagerSections.has(k)?k:'';};
@@ -311,7 +311,7 @@ if(!window.DJICE_NOTIFICATIONS_ONLY){
     sendAdminWorkspace();
     workspaceStatus.textContent=navigator.onLine?'':'Hors connexion — l’administration nécessite Internet.';
   });
-  frame.src='../admin.html?launcher=1&v=manager5';
+  frame.src='../admin.html?launcher=1&v=manager7';
 }
 function connection(){const connected=navigator.onLine;document.getElementById('connection-dot').classList.toggle('offline',!connected);document.getElementById('connection-text').textContent=connected?'Connecté à Internet':'Hors connexion';document.getElementById('connection-text').parentElement?.setAttribute('title',connected?'Connecté à Internet':'Hors connexion');workspaceStatus.textContent=connected?(frameLoaded?'':'Chargement de l’administration…'):'Hors connexion — l’administration nécessite Internet.';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
