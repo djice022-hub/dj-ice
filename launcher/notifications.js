@@ -21,7 +21,7 @@
   const readId=()=>{try{return localStorage.getItem(key)}catch{return null}};
   const setId=id=>{try{localStorage.setItem(key,id);return localStorage.getItem(key)===id}catch{return false}};
   const tell=(text)=>{status.textContent=text};
-  window.DJICE_INBOX_SESSION={get:()=>authorized?api:null};
+  window.DJICE_INBOX_SESSION={get:()=>authorized?api:null,notifyPlanning:async()=>{if(mobile&&authorized&&subscribed&&api?.reg&&typeof Notification!=='undefined'&&Notification.permission==='granted')await show(api.reg,'planning');}};
   function render(){
     form.hidden=authorized;$('notify-logout').hidden=!authorized;activate.hidden=!authorized;disable.hidden=!authorized;test.hidden=!authorized;
     activate.disabled=busy||!api?.messaging;disable.disabled=busy||!device;test.disabled=busy||!device||typeof Notification==='undefined'||Notification.permission!=='granted';
@@ -127,4 +127,5 @@
   }
   render();
 })();
+
 

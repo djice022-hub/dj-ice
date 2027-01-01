@@ -12,9 +12,10 @@
   const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('/'):'Date non renseignée';
   const dateTime=value=>Number.isFinite(value)&&value>0?new Date(value).toLocaleString('fr-FR'):'—';
   const initial=new URLSearchParams(location.search).get('inbox');
-  let kind=initial==='planning'?'planning':'quote',session=null,sessionEpoch=0,qStop=null,pStop=null;
+  let kind=initial==='planning'?'planning':'quote',session=null,sessionEpoch=0,qStop=null,pStop=null,liveState=null,fallbackPlanning=null;
   const state={quote:{rows:[],ready:false,error:'',loading:false},planning:{rows:[],ready:false,error:'',loading:false}};
   const openIds={quote:new Set(),planning:new Set()};
+  function refreshPlanning(){const direct=liveState?.records;if(direct){const snap={val:()=>({records:direct,lastSync:liveState.lastSync})};state.planning={...planningState(snap),direct:true,online:liveState.mode==='live'};}else state.planning=fallbackPlanning||{rows:[],ready:false,error:'',loading:true};render();}
   function clean(k){state[k]={rows:[],ready:false,error:'',loading:false};openIds[k].clear();}
   function dataRows(k){return state[k].rows;}
   function quoteRows(snap){return Object.entries(snap.val()||{}).filter(([,v])=>v&&typeof v==='object'&&typeof v.name==='string').map(([id,v])=>({id,v,category:category(v.eventType),name:v.name,date:v.date,place:v.place,status:quotesStatus[v.status]||'Nouvelle',received:v.createdAt||0})).sort((a,b)=>b.received-a.received);}
@@ -44,7 +45,8 @@
     $('inbox-planning-count').textContent=authorized&&state.planning.ready?state.planning.rows.length:'—';
     for(const b of document.querySelectorAll('[data-inbox]')){const active=b.dataset.inbox===kind;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
     $('inbox-signin').hidden=authorized;
-    $('inbox-refresh').hidden=!logged;
+    $('inbox-refresh').hidden=!logged||(kind==='planning'&&liveState?.mode==='live');
+    const liveButton=$('inbox-live-enable'),liveStatus=$('inbox-live-status');liveStatus.hidden=!logged||kind!=='planning';liveStatus.textContent=liveState?.message||'Active la réception en direct avec Google.';liveButton.hidden=!logged||kind!=='planning'||['live','loading'].includes(liveState?.mode);liveButton.disabled=!!liveState?.busy;
     $('inbox-refresh').disabled=a.loading;
     $('inbox-filters').hidden=!logged;
     const list=$('inbox-list');list.replaceChildren();
@@ -55,7 +57,7 @@
     const rows=dataRows(kind),cat=$('inbox-category').value,q=normal($('inbox-search').value);
     for(const o of $('inbox-category').options){o.textContent=(categoryPlural[o.value]||'Tous les événements')+' ('+rows.filter(r=>!o.value||r.category===o.value).length+')';}
     const visible=rows.filter(r=>(!cat||r.category===cat)&&(!q||normal([r.name,r.place,r.date,date(r.date),r.v.email,categoryLabels[r.category],r.status].join(' ')).includes(q)));
-    status.textContent=visible.length+' '+(kind==='quote'?'demande(s) de devis':'planning(s)')+(a.loading?' · Actualisation…':'')+(cat?' · '+categoryPlural[cat]:'')+(kind==='planning'&&a.lastSync?' · Synchronisé le '+dateTime(a.lastSync)+(Date.now()-a.lastSync>20*60000?' (synchronisation en attente)':''):'');
+    status.textContent=visible.length+' '+(kind==='quote'?'demande(s) de devis':'planning(s)')+(a.loading?' · Actualisation…':'')+(cat?' · '+categoryPlural[cat]:'')+(kind==='planning'&&a.lastSync?(a.direct?(a.online?' · En direct':' · Dernière lecture directe '+dateTime(a.lastSync)):' · Mode de secours · Synchronisé le '+dateTime(a.lastSync)+(Date.now()-a.lastSync>20*60000?' (synchronisation en attente)':'')):'');
     if(!visible.length)list.append(el('p',rows.length?'Aucun dossier dans cette catégorie ou cette recherche.':'Aucun dossier reçu.','inbox-status'));
     else for(const row of visible)list.append(renderCard(kind,row));
   }
@@ -66,16 +68,16 @@
   }
   function listenPlans(a,epoch){
     state.planning.loading=true;render();
-    pStop=a.onValue(a.ref(a.db,'planningInbox'),snap=>{if(sessionEpoch!==epoch)return;state.planning=planningState(snap);render();},()=>{if(sessionEpoch!==epoch)return;clean('planning');state.planning.error='Impossible de consulter les plannings. Vérifie ta connexion et ton compte administrateur.';render();});
+    pStop=a.onValue(a.ref(a.db,'planningInbox'),snap=>{if(sessionEpoch!==epoch)return;fallbackPlanning=planningState(snap);refreshPlanning();},()=>{if(sessionEpoch!==epoch)return;fallbackPlanning={rows:[],ready:false,loading:false,error:'Impossible de consulter les plannings de secours.'};refreshPlanning();});
   }
   function syncSession(){
     const current=window.DJICE_INBOX_SESSION?.get()||null;
     if(current===session)return;
     session=current;sessionEpoch++;
     if(qStop){qStop();qStop=null;}if(pStop){pStop();pStop=null;}
-    clean('quote');clean('planning');
-    if(!session){render();return;}
-    listenQuotes(session,sessionEpoch);listenPlans(session,sessionEpoch);
+    clean('quote');clean('planning');fallbackPlanning=null;liveState=null;
+    if(!session){void window.DJICE_MOBILE_LIVE?.disconnect();render();return;}
+    listenQuotes(session,sessionEpoch);listenPlans(session,sessionEpoch);void window.DJICE_MOBILE_LIVE?.connect(session);
   }
   $('inbox-signin').onclick=()=>{const settings=$('notification-settings');if(settings)settings.open=true;$('notify-login').scrollIntoView({block:'center',behavior:'smooth'});$('notify-email').focus({preventScroll:true});};
   $('inbox-category').onchange=render;$('inbox-search').oninput=render;
@@ -83,11 +85,14 @@
     if(!session)return;
     const k=kind,a=session,epoch=sessionEpoch;state[k].loading=true;render();
     try{if(k==='quote'){const snap=await a.get(a.ref(a.db,'quoteRequests'));if(epoch!==sessionEpoch)return;state.quote={rows:quoteRows(snap),ready:true,loading:false,error:''};}
-    else{const snap=await a.get(a.ref(a.db,'planningInbox'));if(epoch!==sessionEpoch)return;state.planning=planningState(snap);}}
+    else{if(liveState?.records){await window.DJICE_MOBILE_LIVE?.activate();return;}const snap=await a.get(a.ref(a.db,'planningInbox'));if(epoch!==sessionEpoch)return;fallbackPlanning=planningState(snap);refreshPlanning();}}
     catch{if(epoch===sessionEpoch){state[k].error='Actualisation impossible. Vérifie Internet puis réessaie.';state[k].loading=false;}}finally{if(epoch===sessionEpoch)render();}
   };
   document.querySelectorAll('[data-inbox]').forEach(b=>b.onclick=()=>changeKind(b.dataset.inbox));
   window.addEventListener('djice:admin-session',syncSession);
   navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='DJICE_OPEN_INBOX')changeKind(e.data.kind);});
+  $('inbox-live-enable').onclick=()=>window.DJICE_MOBILE_LIVE?.activate();
+  window.DJICE_MOBILE_LIVE?.subscribe(s=>{liveState=s;if(session)refreshPlanning();});
   syncSession();render();
 })();
+
