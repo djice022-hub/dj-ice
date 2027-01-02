@@ -34,6 +34,7 @@ const apps=[
  {id:'manager',name:'DJ ICE Manager',category:'management',desc:'Gérer les clients, les prestations, les paiements et les brouillons de documents.',url:new URL('manager.html',location.href).href,icon:'briefcase',accent:'#e9c780'},
  {id:'admin',name:'Administration DJ ICE',category:'management',desc:'Modifier les contenus du site vitrine.',url:root+'dj-ice/admin.html',icon:'admin',accent:'#e9c780'},
  {id:'website',name:'Site internet',category:'management',desc:'Ouvrir ton site vitrine et vérifier ce que voient tes clients.',url:root+'dj-ice/',icon:'globe',accent:'#c9b6eb'},
+ {id:'music',name:'Demandes musicales',category:'animation',desc:'Recevoir les demandes de titres par QR code.',url:new URL('music.html?v=1',location.href).href,icon:'headphone',accent:'#e9c780'},
  {id:'photobooth',name:'Photobooth',category:'animation',desc:'Gérer les événements, les photos et ouvrir l’écran des invités.',url:new URL('../../photobooth-dj-ice/?launcher=1',location.href).href,icon:'camera',accent:'#e4a5c7'},
  {id:'gamecenter',name:'Game Center',category:'animation',desc:'Piloter tes jeux, régies et écrans publics depuis un seul endroit.',url:center,icon:'game',accent:'#ebc47c'},
  {id:'karaoke',name:'Karaoké',category:'animation',desc:'Ouvrir la régie karaoké et gérer les inscriptions.',url:karaoke+'?regie=1',icon:'mic',accent:'#efad94'},
@@ -52,6 +53,7 @@ const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLo
 const frame=document.getElementById('admin-workspace-frame'), workspaceStatus=document.getElementById('workspace-status');
 const gameFrame=document.getElementById('game-workspace-frame'), workspaceBar=document.getElementById('workspace-bar'), workspace=document.getElementById('main-workspace');
 const boothFrame=document.getElementById('booth-workspace-frame');
+const musicFrame=document.getElementById('music-workspace-frame');let musicStarted=false;
 let managerFrame=document.getElementById('manager-workspace-frame');
 if(!managerFrame){managerFrame=document.createElement('iframe');managerFrame.id='manager-workspace-frame';managerFrame.className='admin-workspace-frame';managerFrame.title='DJ ICE Manager';managerFrame.hidden=true;frame.after(managerFrame);}
 let managerStarted=false,managerLoaded=false,managerSection='dashboard',pendingManagerLocal='';
@@ -176,7 +178,7 @@ gameControls?.addEventListener('click',e=>{
 });
 // One persistent Game Center frame drives every game and its existing public-screen synchronization.
 const gameKeys={gamecenter:null,karaoke:'karaoke',master:'master-quiz',blind:'blind-test',emoji:'emoji',word:'word'};
-const inWorkspace=id=>id==='admin'||id==='manager'||id==='photobooth'||Object.hasOwn(gameKeys,id);
+const inWorkspace=id=>id==='admin'||id==='manager'||id==='photobooth'||id==='music'||Object.hasOwn(gameKeys,id);
 let selected='admin',nextGame='gamecenter',gameStarted=false,gameReady=false,boothStarted=false;
 const BOOTH_RELEASE=30;
 let boothChecking=false,boothLastCheck=0,boothRetryRelease=0;
@@ -231,15 +233,16 @@ function applyGameSelection(){
 function selectWorkspace(id,section){
   selected=id;
   if(id==='manager'){if(section&&allManagerSections.has(section))managerSection=section;else managerSection='dashboard';}
-  const isAdmin=id==='admin',isManager=id==='manager',isBooth=id==='photobooth',isGame=Object.hasOwn(gameKeys,id);
+  const isAdmin=id==='admin',isManager=id==='manager',isBooth=id==='photobooth',isMusic=id==='music',isGame=Object.hasOwn(gameKeys,id);
   const isConnected=isManager&&managerConnected.has(managerSection);
-  frame.hidden=!(isAdmin||isConnected);managerFrame.hidden=!isManager||isConnected;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;workspaceBar.hidden=!isAdmin;
+  frame.hidden=!(isAdmin||isConnected);managerFrame.hidden=!isManager||isConnected;gameFrame.hidden=!isGame;boothFrame.hidden=!isBooth;musicFrame.hidden=!isMusic;workspaceBar.hidden=!isAdmin;
   if(isManager&&!isConnected){
     pendingManagerLocal=managerSection;
     if(!managerStarted){managerStarted=true;managerFrame.src=new URL('manager.html?v=4',location.href).href;}else sendManagerLocal();
   }
   if(isAdmin||isConnected)sendAdminWorkspace();
-  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':'DJ ICE Game Center');
+  workspace.setAttribute('aria-label',isAdmin?'Administration DJ ICE':isManager?'DJ ICE Manager':isBooth?'Administration Photobooth':isMusic?'Demandes musicales':'DJ ICE Game Center');
+  if(isMusic){if(!musicStarted){musicStarted=true;musicFrame.src=new URL('music.html?v=1',location.href).href;}if(location.hash!=='#music')history.replaceState(null,'','#music');}else if(location.hash==='#music')history.replaceState(null,'',location.pathname+location.search);
   if(isBooth){
     if(!boothStarted){boothStarted=true;boothFrame.src=boothURL(BOOTH_RELEASE,navigator.onLine);}else checkBoothUpdate(true);
     if(location.hash!=='#photobooth')history.replaceState(null,'','#photobooth');
@@ -269,7 +272,7 @@ function render(){
   apps.filter(item=>!q||normalized(item.name+' '+item.desc+' '+labels[item.category]).includes(q)).forEach(item=>{
     count++;
     const row=document.createElement('div');row.className='app-nav-row';row.style.setProperty('--accent',item.accent);
-    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.id==='photobooth'?'#photobooth':item.id==='manager'?'#manager':item.url;link.dataset.open=item.id;
+    const link=document.createElement('a');link.className='nav-item app-nav-link';link.href=item.id==='admin'?'../admin.html':item.id==='photobooth'?'#photobooth':item.id==='manager'?'#manager':item.id==='music'?'#music':item.url;link.dataset.open=item.id;
     link.title=item.name+" — "+item.desc;
     if(inWorkspace(item.id)){
       link.setAttribute('aria-label',item.name);
@@ -324,12 +327,14 @@ install.addEventListener('click',async()=>{if(prompt){const event=prompt;prompt=
 document.getElementById('close-dialog').onclick=document.getElementById('dialog-ok').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 updateInstall();render();
+if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#music')selectWorkspace('music');
 if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth')selectWorkspace('photobooth');
 if(!window.DJICE_NOTIFICATIONS_ONLY&&sectionFromHash())selectWorkspace('manager',sectionFromHash());
-window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');if(!window.DJICE_NOTIFICATIONS_ONLY&&sectionFromHash()&&(selected!=='manager'||managerSection!==sectionFromHash()))selectWorkspace('manager',sectionFromHash());});
+window.addEventListener('hashchange',()=>{if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#music'&&selected!=='music')selectWorkspace('music');if(!window.DJICE_NOTIFICATIONS_ONLY&&location.hash==='#photobooth'&&selected!=='photobooth')selectWorkspace('photobooth');if(!window.DJICE_NOTIFICATIONS_ONLY&&sectionFromHash()&&(selected!=='manager'||managerSection!==sectionFromHash()))selectWorkspace('manager',sectionFromHash());});
 if(sidebarToggle&&!window.DJICE_NOTIFICATIONS_ONLY)setSidebarCollapsed(read('sidebar-collapsed',false)===true,false);
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{if(navigator.onLine)reg.update().catch(()=>{});}).catch(()=>{}));}
 })();
+
 
 
 

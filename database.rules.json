@@ -591,6 +591,59 @@
           ".validate": false
         }
       }
+    },
+    "musicSessions": {
+      ".read": "auth != null && root.child('adminUid').val() === auth.uid",
+      "$event": {
+        ".read": "$event.matches(/^[a-f0-9]{32}$/) && data.exists() && data.child('expiresAt').val() > now",
+        ".write": "auth != null && root.child('adminUid').val() === auth.uid && $event.matches(/^[a-f0-9]{32}$/)",
+        "label": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "open": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() <= now && newData.val() >= now - 60000) || (data.exists() && newData.val() === data.val()))"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() > now && newData.val() <= now + 86400000) || (data.exists() && newData.val() === data.val()))"
+        },
+        "$other": {
+          ".validate": false
+        },
+        ".validate": "newData.hasChildren(['label','open','createdAt','expiresAt'])"
+      }
+    },
+    "musicRequests": {
+      ".read": "auth != null && root.child('adminUid').val() === auth.uid",
+      "$event": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid",
+          "$slot": {
+            ".write": "(auth != null && root.child('adminUid').val() === auth.uid) || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $slot.matches(/^[0-2]$/) && !data.exists() && newData.exists() && root.child('musicSessions').child($event).child('open').val() === true && root.child('musicSessions').child($event).child('expiresAt').val() > now && newData.child('status').val() === 'new')",
+            ".validate": "newData.hasChildren(['song','artist','guest','status','createdAt'])",
+            "song": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "artist": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "guest": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "status": {
+              ".validate": "newData.isString() && (newData.val() === 'new' || newData.val() === 'accepted' || newData.val() === 'played' || newData.val() === 'rejected')"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && ((!data.exists() && newData.val() <= now && newData.val() >= now - 60000) || (data.exists() && newData.val() === data.val()))"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
